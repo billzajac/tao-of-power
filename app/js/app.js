@@ -139,6 +139,8 @@ const routes = [
 const accountOf = (v) => { try { return JSON.parse(v || 'null')?.account ?? null; } catch { return null; } };
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 
+let shownPassage = null; // the passage number on screen, or null
+
 async function route() {
   closeAll();
   const view = document.getElementById('view');
@@ -164,7 +166,11 @@ async function route() {
     const on = a.dataset.nav === (section === 'p' ? '' : navKey || 'draw');
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  if (!hash.startsWith('#/p/')) window.scrollTo(0, 0);
+  // A passage page keeps its place while the same passage builds again; another passage starts at the top
+  // (a link in a note or a sheet can go there from far down the page). Other pages always start at the top.
+  const passageNo = hash.match(/^#\/p\/(\d+)/)?.[1] || null;
+  if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
+  shownPassage = passageNo;
   trackView(hash, routes.map(([re]) => re));
   view.focus({ preventScroll: true });
 }

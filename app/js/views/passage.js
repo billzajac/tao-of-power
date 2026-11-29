@@ -378,7 +378,7 @@ export function openStory(st, ctx = {}, { links = false } = {}) {
     build: () => {
       const box = h('div', {});
       for (const para of String(st.text).split(/\n{2,}/)) box.append(rich(para, ctx, { block: true }));
-      if (st.source) box.append(h('p', { class: 'src', text: `From ${st.source}. Retold for this page.` }));
+      if (st.source) box.append(h('p', { class: 'src' }, 'From ', linkRefs(st.source), '. Retold for this page.'));
       if (links) { const l = passageLinks(st.passages); if (l) box.append(l); }
       return box;
     },
@@ -418,7 +418,7 @@ export function openEcho(e, ctx = {}, { passages } = {}) {
     build: () => h('div', {},
       e.quote ? h('blockquote', { class: 'echo-quote' },
         h('p', { lang }, hanify(e.quote, ctx)),
-        e.quoteEn ? h('p', { class: 'muted', text: e.quoteEn }) : null) : null,
+        e.quoteEn ? h('p', { class: 'muted' }, linkRefs(e.quoteEn)) : null) : null,
       ...String(e.body || '').split(/\n{2,}/).map((para) => rich(para, ctx, { block: true })),
       passageLinks(passages)),
   });

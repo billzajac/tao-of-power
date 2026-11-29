@@ -37,7 +37,7 @@ export function openGlossary(key, ctx = {}) {
     key: `gloss:${key}`,
     kind: 'Glossary', title: e.zh ? `${e.term}  ${e.zh}` : e.term,
     build: () => {
-      const box = h('div', {}, h('p', {}, h('b', { text: e.short })));
+      const box = h('div', {}, h('p', {}, h('b', {}, linkRefs(e.short))));
       const gctx = { ...ctx, notes: Object.fromEntries(Object.keys(GLOSS).map((k) => [k, null])), glossSeen: new Set([key]) };
       for (const para of String(e.body || '').split(/\n{2,}/)) box.append(glossText(para, gctx, true));
       return box;
@@ -74,10 +74,41 @@ export function refSegments(text) {
   return out;
 }
 
-/** Split text into plain pieces (rendered by `plain`) and links to passages. */
+// Web addresses typed into note text. The address stops before closing punctuation.
+const URL_RE = /https?:\/\/[^\s<>"“”]+/g;
+const URL_TAIL = /[.,;:!?)\]}’'”…]+$/;
+
+/** What a reader sees for an address: no scheme, no "www.", no trailing slash, short. */
+export function urlLabel(href) {
+  let t = href.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+  try { t = decodeURI(t); } catch { /* keep the raw text */ }
+  t = t.replace(/\/+$/, '');
+  return t.length > 42 ? `${t.slice(0, 41)}…` : t;
+}
+
+/** Split text into plain pieces ({text}) and web addresses ({href, text}). Pure; tested in tests/refs.test.js. */
+export function urlSegments(text) {
+  const t = String(text);
+  const out = [];
+  let last = 0;
+  for (const m of t.matchAll(URL_RE)) {
+    const href = m[0].replace(URL_TAIL, '');
+    if (!/^https?:\/\/[^/?#]+\.[^/?#]+/i.test(href)) continue; // "http://" alone, or a name with no dot
+    if (m.index > last) out.push({ text: t.slice(last, m.index) });
+    out.push({ href, text: urlLabel(href) });
+    last = m.index + href.length;
+  }
+  if (last < t.length) out.push({ text: t.slice(last) });
+  return out;
+}
+
+/** Split text into plain pieces (rendered by `plain`), links to passages, and links to web addresses. */
 export function linkRefs(text, plain = (t) => document.createTextNode(t)) {
   const frag = document.createDocumentFragment();
-  for (const seg of refSegments(text)) frag.append(seg.n ? h('a', { class: 'ref', href: `#/p/${seg.n}`, text: seg.text }) : plain(seg.text));
+  for (const part of urlSegments(text)) {
+    if (part.href) { frag.append(h('a', { class: 'ref ext', href: part.href, target: '_blank', rel: 'noopener noreferrer', text: part.text })); continue; }
+    for (const seg of refSegments(part.text)) frag.append(seg.n ? h('a', { class: 'ref', href: `#/p/${seg.n}`, text: seg.text }) : plain(seg.text));
+  }
   return frag;
 }
 
@@ -105,7 +136,7 @@ export function linkRefsIn(root) {
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const n of nodes) {
-    if (refSegments(n.textContent).some((x) => x.n)) {
+    if (urlSegments(n.textContent).some((x) => x.href) || refSegments(n.textContent).some((x) => x.n)) {
       const frag = linkRefs(n.textContent);
       const texts = [...frag.childNodes].filter((x) => x.nodeType === 3);
       n.replaceWith(frag);

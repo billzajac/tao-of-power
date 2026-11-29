@@ -36,3 +36,47 @@ test('"to" ranges link both ends', () => {
   assert.deepEqual(links('Passages 72 to 75 stand together'), [72, 75]);
   assert.deepEqual(links('passage 5 to the end'), [5]);
 });
+
+// ---- Web addresses in note text ----
+const { urlSegments, urlLabel } = await import('../app/js/notes.js');
+const { staysOnPage } = await import('../app/js/sheet.js');
+
+test('a web address becomes a link with a readable label', () => {
+  const segs = urlSegments('See https://en.wikipedia.org/wiki/Mawangdui_Silk_Texts for more.');
+  assert.deepEqual(segs.map((s) => s.text), ['See ', 'en.wikipedia.org/wiki/Mawangdui_Silk_Texts', ' for more.']);
+  assert.equal(segs[1].href, 'https://en.wikipedia.org/wiki/Mawangdui_Silk_Texts');
+});
+
+test('closing punctuation stays outside the address', () => {
+  for (const [t, href] of [['(https://example.org/a).', 'https://example.org/a'], ['at http://example.org/x, then', 'http://example.org/x'], ['“https://example.org/q?a=1”.', 'https://example.org/q?a=1']]) {
+    assert.equal(urlSegments(t).find((s) => s.href).href, href);
+  }
+});
+
+test('text with no address, or a bare scheme, is one plain piece', () => {
+  assert.deepEqual(urlSegments('no link here (28)'), [{ text: 'no link here (28)' }]);
+  assert.equal(urlSegments('the https:// scheme').some((s) => s.href), false);
+  assert.equal(urlSegments('http://localhost is no site').some((s) => s.href), false);
+});
+
+test('urlLabel drops the scheme, www, and the trailing slash; decodes; shortens', () => {
+  assert.equal(urlLabel('https://www.example.org/'), 'example.org');
+  assert.equal(urlLabel('https://zh.wikisource.org/wiki/%E8%8E%8A%E5%AD%90'), 'zh.wikisource.org/wiki/莊子');
+  assert.ok(urlLabel(`https://example.org/${'a'.repeat(100)}`).length <= 42);
+  assert.equal(urlLabel('https://example.org/%E0%A4%A'), 'example.org/%E0%A4%A'); // bad escape: kept as is
+});
+
+test('numbers inside an address never become passage links', () => {
+  const t = 'passage 5 and https://example.org/passage 7/(28)';
+  const pieces = urlSegments(t);
+  assert.ok(pieces[0].text.includes('passage 5'));
+  assert.equal(pieces.find((s) => s.href).href, 'https://example.org/passage');
+});
+
+test('a link to the page that is open keeps the sheet from staying up', () => {
+  assert.equal(staysOnPage('#/p/5', '#/p/5'), true);
+  assert.equal(staysOnPage('#/', ''), true);
+  assert.equal(staysOnPage('#/p/6', '#/p/5'), false);
+  assert.equal(staysOnPage('#/p/5', '#/p/5?d=abc'), false);
+  assert.equal(staysOnPage('https://example.org/', '#/p/5'), false);
+});

@@ -664,6 +664,7 @@ button.crumb:active { color: var(--seal); }
 
 /* Links to other passages inside text */
 a.ref { color: var(--seal); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; padding: .15rem .05rem; }
+a.ref.ext { overflow-wrap: anywhere; }
 
 /* Map: places are tappable, and the list answers */
 .map-pt { cursor: pointer; outline: none; }

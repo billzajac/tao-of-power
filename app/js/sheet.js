@@ -51,7 +51,7 @@ function ensure() {
   kindEl = h('span', { class: 'kind' });
   titleEl = h('h2', { id: 'sheet-title' });
   crumbsEl = h('nav', { class: 'crumbs', 'aria-label': 'Notes you opened' });
-  bodyEl = h('div', { class: 'body' });
+  bodyEl = h('div', { class: 'body', onclick: onBodyClick });
   panel = h('section', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' },
     h('div', { class: 'grab', 'aria-hidden': 'true' }),
     h('header', {}, backBtn, h('div', { class: 'ttl' }, kindEl, titleEl),
@@ -62,6 +62,26 @@ function ensure() {
   panel.querySelector('header').after(hintEl);
   enableDrag();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) closeAll(); });
+}
+
+/**
+ * True when a click on this link in the sheet would go nowhere: an in-app link to the page already open
+ * (the browser fires no hashchange then, so the page's route would never close the sheet). Pure.
+ */
+export function staysOnPage(href, hash) {
+  if (!href || !href.startsWith('#')) return false;
+  const norm = (x) => (x === '' || x === '#' || x === '#/' ? '#/' : x);
+  return norm(href) === norm(hash || '');
+}
+
+// A link to another page closes the sheet through the router (hashchange). A link to this very page does
+// that here, so the tap always shows the page. Modified clicks and links to other sites keep the browser's way.
+function onBodyClick(e) {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (!staysOnPage(a.getAttribute('href'), location.hash)) return;
+  e.preventDefault();
+  closeAll();
 }
 
 // An element between the touch and the panel that scrolls sideways keeps its swipe.
