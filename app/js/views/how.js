@@ -55,7 +55,7 @@ function stickRow(name, n, { whole = false } = {}) {
       if (rem === 0) {
         const [s1, s2, s3] = last.children;
         s1.classList.add('dim'); s2.classList.add('dim'); s3.classList.add('kept');
-        tally.textContent = 'even → 1 set aside';
+        tally.textContent = 'none left → 1 set aside';
         return `${name}: ${n} is exactly ${n / 3} threes, nothing left. The rule: take one stick out and set it aside. This bundle gives 1.`;
       }
       last.classList.add('kept-grp');
@@ -251,7 +251,7 @@ export function howSection({ standalone = false } = {}) {
       h('li', {}, h('b', { text: 'Repeat ' }), 'for the other two bundles, then add up what you set aside. ',
         h('button', { type: 'button', class: 'mark', 'aria-haspopup': 'dialog', onclick: whyThreeToFive }, 'The total is always 3, 4, or 5.'),
         h('sup', { class: 'fn-q', 'aria-hidden': 'true', text: ' why?' })),
-      h('li', {}, h('b', { text: 'Make a line, ' }), 'then do it all again — four times. Stack the lines from the bottom up.')),
+      h('li', {}, h('b', { text: 'Make the bottom line first. ' }), 'Then gather all 64 sticks again for each new line, until there are four lines, one above the other.')),
     h('div', { class: 'how-key' },
       h('div', {}, lineGlyph(0, 64), h('span', { text: '3 → solid' })),
       h('div', {}, lineGlyph(1, 64), h('span', { text: '4 → broken once' })),
@@ -262,7 +262,7 @@ export function howSection({ standalone = false } = {}) {
     h('h3', { text: 'The 81 figures' }),
     h('p', { text: 'Three kinds of line in four places make 3 × 3 × 3 × 3 = 81 figures — every possible combination, one per passage. To find a figure, take its top two lines to choose the column and its bottom two lines to choose the row. The order follows the Taixuan jing (太玄經), Yang Xiong’s book of 81 figures from about 2 BCE: the bottom line changes fastest, so numbers count down each column. Tap any figure to open its passage.' }),
     figureTable(),
-    h('p', { text: 'Chance, fairly: the app splits the sticks with your device’s cryptographic random generator. The method itself is not perfectly even, and the app keeps that: a solid line comes 10 times in 31, a once-broken line 11 times in 31, a twice-broken line 10 times in 31 — as with real sticks.' }),
+    h('p', { text: 'Chance, fairly: the app splits the sticks with your device’s cryptographic random generator. The method itself is not perfectly even, and the app keeps that: a line with one break has an 11 in 31 chance, and a solid line and a line with two breaks each have a 10 in 31 chance.' }),
   );
   load();
   return root;

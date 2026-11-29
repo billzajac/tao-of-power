@@ -31,6 +31,6 @@ export async function browseView() {
   };
   draw();
   return h('section', {}, libraryLinks('browse'), h('h1', { text: 'The 81 passages' }),
-    h('p', { class: 'muted', text: 'Each passage has its own tetragram of four lines, read from the bottom up. Choose one directly, or return to the draw.' }),
+    h('p', { class: 'muted', text: 'Each passage has its own figure of four lines, read from the bottom up. Choose a theme to highlight its passages. Tap a figure to read its passage, or go back to the draw.' }),
     chips, grid);
 }
