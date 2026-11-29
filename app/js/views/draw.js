@@ -30,7 +30,7 @@ export async function drawView() {
       h('p', { class: 'intro' }, 'An interactive tool for exploring the Tao Te Ching. Draw a passage by chance, read it slowly, look into the Chinese, and write what arises. ',
         h('a', { href: '#/about', text: 'About: the how and the why' }))),
     homeArt(art),
-    h('p', { class: 'lede', text: 'Settle. Hold a question lightly, or none at all. Then let the sticks fall.' }),
+    h('p', { class: 'lede', text: 'Settle. Bring a question or an idea, held lightly, or nothing at all. Then let the sticks fall.' }),
     h('div', { class: 'row actions' }, h('button', { class: 'btn red', type: 'button', text: 'Draw', onclick: () => run(root) })),
     h('p', { class: 'small how-link' }, h('a', { href: '#/how', class: 'muted', text: 'How does the draw work?' })),
     h('p', { class: 'small muted library-note' }, 'One book in ', h('a', { href: 'https://library.tensor.group/', class: 'muted', rel: 'noopener noreferrer', text: 'the Tensor Group Library' }), '.'),

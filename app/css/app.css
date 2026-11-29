@@ -762,7 +762,7 @@ a.ref.ext { overflow-wrap: anywhere; }
 
 /* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
 .share-menu { position: relative; }
-.share-toggle { appearance: none; border: 0; background: none; color: var(--ink-3, var(--ink-2)); width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.share-toggle { appearance: none; border: 0; background: none; color: var(--ink-2); width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
 .share-toggle:hover, .share-toggle[aria-expanded="true"] { color: var(--seal); background: var(--paper-2); }
 .share-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(19rem, calc(100vw - 2rem)); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); padding: .35rem; display: grid; gap: .1rem; text-align: left; font-size: 1rem; line-height: 1.45; }
 .share-item { appearance: none; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); padding: .55rem .75rem; border-radius: 8px; min-height: 44px; cursor: pointer; }
