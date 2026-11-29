@@ -218,6 +218,8 @@ const PLACES = [
   [108.94, 34.34, 'Xi’an', 'Chang’an, capital of the Western Han and the Tang. Just east lie the First Emperor’s tomb and his Terracotta Army', 'below'],
   [112.18, 30.52, 'Guodian tomb', 'bamboo slips with about two-fifths of the text, buried about 300 BCE, found 1993 (Shayang, near ancient Jinancheng)', 'left', 'tomb'],
   [113.03, 28.20, 'Mawangdui tomb', 'two silk copies of the whole text, tomb sealed 168 BCE, opened 1973 (Changsha)', 'right', 'tomb'],
+  [114.31, 36.12, 'Anyang', 'Yinxu, the ruins of the last Shang capital, where most oracle bones were found: the oldest Chinese writing', 'right'],
+  [107.85, 34.47, 'Zhouyuan', 'the plain below Mount Qi, the old seat of the Zhou before they conquered the Shang', 'left'],
   [116.40, 39.90, 'Beijing', 'today’s capital, for reference', 'right'],
 ];
 const RIVER_LABELS = [['Yellow River', 108.6, 40.9], ['Yangtze', 117.3, 29.6], ['Han River', 109.4, 32.3]];
