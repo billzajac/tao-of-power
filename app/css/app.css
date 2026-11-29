@@ -108,17 +108,6 @@ nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(-
 main { display: block; padding: 1.25rem 1.1rem 3rem; max-width: 40rem; margin: 0 auto; outline: none; }
 .site-foot { max-width: 40rem; margin: 0 auto; padding: 1rem 1.1rem 2rem; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: .85rem; text-align: center; }
 .site-foot p { margin: 0; }
-.site-foot .foot-share { margin-bottom: .4rem; }
-.home-share { margin-top: 2rem; }
-.home-share .row { justify-content: center; }
-.install-hint { max-width: 24rem; margin: .9rem auto 0; text-align: left; padding: .85rem 1.1rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); }
-.install-hint p:last-child { margin-bottom: 0; }
-.install-hint b { color: var(--ink); font-weight: 600; }
-.install-hint p { margin: 0 0 .5rem; }
-.install-hint .install-lead { color: var(--ink-2); }
-.install-hint ol { margin: 0 0 .6rem; padding-left: 1.3rem; }
-.install-hint li { margin-bottom: .45rem; }
-.install-hint .ios-share { vertical-align: -3px; color: var(--ink-2); }
 .site-foot a { color: var(--ink-2); text-underline-offset: 2px; display: inline-block; padding: .55rem .2rem; }
 
 /* Common */
@@ -583,16 +572,20 @@ button.crumb:active { color: var(--seal); }
 .r-links { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .25rem; }
 .r-links a { font-size: .82rem; color: var(--ink-2); border: 1px solid var(--rule); border-radius: 999px; padding: .2rem .6rem; text-decoration: none; }
 
-/* Narrow phones: keep the top bar (brand, four links, search, theme) inside the screen. */
-@media (max-width: 26rem) {
-  .bar { gap: .3rem; padding-left: .6rem; padding-right: .5rem; }
+/* Narrow phones: keep the top bar (brand, four links, search, theme, share) inside the screen. */
+@media (max-width: 30rem) {
+  .bar { gap: .15rem; padding-left: .6rem; padding-right: .4rem; }
   nav { gap: 0; }
-  nav a { padding-left: .34rem; padding-right: .34rem; font-size: .92rem; letter-spacing: .02em; }
-  .search-btn, .theme-btn { min-width: 38px; }
+  nav a { padding-left: .26rem; padding-right: .26rem; font-size: .92rem; letter-spacing: .02em; }
+  .search-btn, .theme-btn { min-width: 36px; }
+  .share-toggle { width: 36px; }
 }
-@media (max-width: 22rem) {
-  .bar { gap: .15rem; }
-  nav a { padding-inline: .25rem; }
+@media (max-width: 23rem) {
+  .bar { gap: .1rem; padding-left: .45rem; padding-right: .3rem; }
+  nav a { padding-inline: .18rem; font-size: .85rem; letter-spacing: 0; }
+  .search-btn, .theme-btn { min-width: 32px; }
+  .share-toggle { width: 32px; }
+  .bar .seal { width: 1.8rem; height: 1.8rem; font-size: 1.05rem; }
 }
 
 /* In our time (modern culture) */
@@ -605,6 +598,7 @@ button.crumb:active { color: var(--seal); }
 
 /* Phone tap targets (2026-11-23 audit): at least 44px tall, at least 8px apart. */
 .draw .how-link { margin-top: 1.4rem; }
+.draw .library-note { margin-top: .4rem; }
 .draw .how-link a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .75rem; }
 .chip { min-height: var(--tap); padding: .45rem .95rem; }
 .filters, .lib-links { gap: .55rem; }
@@ -764,3 +758,20 @@ a.ref.ext { overflow-wrap: anywhere; }
 .sheet h2.pulse { animation: here-pulse .9s ease 2; }
 @keyframes here-pulse { 50% { color: var(--seal); background: var(--wash); } }
 @media (prefers-reduced-motion: reduce) { .sheet h2.pulse { animation: none; color: var(--seal); } }
+
+/* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
+.share-menu { position: relative; }
+.share-toggle { appearance: none; border: 0; background: none; color: var(--ink-3, var(--ink-2)); width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.share-toggle:hover, .share-toggle[aria-expanded="true"] { color: var(--seal); background: var(--paper-2); }
+.share-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(19rem, calc(100vw - 2rem)); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); padding: .35rem; display: grid; gap: .1rem; text-align: left; font-size: 1rem; line-height: 1.45; }
+.share-item { appearance: none; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); padding: .55rem .75rem; border-radius: 8px; min-height: 44px; cursor: pointer; }
+.share-item:hover, .share-item:focus-visible { background: var(--paper-2); }
+.share-help { padding: .2rem .75rem .6rem; color: var(--ink-2); font-size: .95rem; display: grid; gap: .5rem; }
+.share-help p, .share-help ol { margin: 0; }
+.share-help ol { padding-left: 1.2rem; display: grid; gap: .35rem; }
+.share-help b { color: var(--ink); font-weight: 600; }
+.share-glyph { display: block; }
+.share-help .share-glyph { display: inline; vertical-align: -3px; }
+.share-status { padding: 0 .75rem .4rem; font-size: .9rem; color: var(--ink-2); }
+.share-status:empty { display: none; }
+.share-pop[hidden], .share-item[hidden], .share-help[hidden] { display: none; }

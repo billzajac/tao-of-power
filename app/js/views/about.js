@@ -100,8 +100,11 @@ const out = (href, text) => h('a', { href, text, rel: 'noopener noreferrer' });
 /** This app is one book in the Library; the Atlas sets it beside the Yi Jing. */
 function libraryLinks() {
   return h('div', { class: 'history' },
-    h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Library'), ', beside the ', out('https://yijing.tensor.group/', 'Yi Jing'),
-      '. ', out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the book was written as it is: a map, the powers of each age, its characters from oracle bone to brush, its readers, works paired with its passages, and the art.'));
+    h('h2', { id: 's-library', text: 'Part of the Tensor Group Library' }),
+    h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Tensor Group Library'),
+      ': old texts, read slowly. Each text gets a small app of its own, built the same way: the source language first, a new English translation made from it, and the depth one tap away. Each one is a website, with nothing to install and no account.'),
+    h('p', {}, 'The ', out('https://yijing.tensor.group/', 'Yi Jing'), ', the Book of Changes, is open beside this one. Meditations by Marcus Aurelius comes next. ',
+      out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the books were written as they are: a map, the powers of each age, the characters from oracle bone to brush, the readers, works paired with the passages, and the art.'));
 }
 const NAME = [['道', 'dào', 'way'], ['德', 'dé', 'power, virtue'], ['經', 'jīng', 'warp; classic']];
 /** Move "More" buttons out of each paragraph into a row of their own below it. */

@@ -7,7 +7,6 @@ import { state } from '../app.js';
 import { getIndex, getArt } from '../data.js';
 import { openArt } from './passage.js';
 import { onSyncNews } from './sync-ui.js';
-import { homeShareRow } from '../share.js';
 
 const N = 64;
 const PITCH = 9;          // stick spacing
@@ -34,7 +33,7 @@ export async function drawView() {
     h('p', { class: 'lede', text: 'Settle. Hold a question lightly, or none at all. Then let the sticks fall.' }),
     h('div', { class: 'row actions' }, h('button', { class: 'btn red', type: 'button', text: 'Draw', onclick: () => run(root) })),
     h('p', { class: 'small how-link' }, h('a', { href: '#/how', class: 'muted', text: 'How does the draw work?' })),
-    homeShareRow(),
+    h('p', { class: 'small muted library-note' }, 'One book in ', h('a', { href: 'https://library.tensor.group/', class: 'muted', rel: 'noopener noreferrer', text: 'the Tensor Group Library' }), '.'),
   );
   let recent = recentList(idx);
   root.append(start, recent);

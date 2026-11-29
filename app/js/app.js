@@ -17,10 +17,9 @@ import { galleryView, storiesView, cultureView } from './views/library.js';
 import { setGlossary, setRareGlyphs } from './notes.js';
 import { trackView } from './track.js';
 import { getGlossary, getRareGlyphs } from './data.js';
-import { initInstall, sharePage } from './share.js';
+import { initShare } from './share.js';
 
-initInstall(); // before any await, so the browser's install offer is caught
-document.getElementById('share-btn')?.addEventListener('click', sharePage);
+initShare(); // before any await, so the browser's install offer is caught
 
 // state.change(fn, after) is the one way to change and save the journal (store.js). Every save, every draft
 // write, and every snapshot write goes through syncer.gate(): while a tab removes the journal, it waits.
@@ -158,9 +157,6 @@ async function route() {
   }
   clear(view).append(node);
   const section = (hash.split('/')[1] || 'draw').split('?')[0];
-  // The home page has its own Share row; the footer button would be a second one.
-  const footShare = document.querySelector('.foot-share');
-  if (footShare) footShare.hidden = section === 'draw';
   const navKey = { art: 'browse', stories: 'browse', culture: 'browse' }[section] || section;
   for (const a of document.querySelectorAll('[data-nav]')) {
     const on = a.dataset.nav === (section === 'p' ? '' : navKey || 'draw');
