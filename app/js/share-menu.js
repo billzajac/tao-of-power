@@ -96,6 +96,7 @@ export function mountShareMenu(slot, { url = () => location.href.split('#')[0], 
   toggle.addEventListener('click', () => open(menu.hidden));
   document.addEventListener('click', (e) => { if (!menu.hidden && !slot.contains(e.target)) open(false); });
   slot.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); toggle.focus(); } });
+  addEventListener('hashchange', () => { if (!menu.hidden) open(false); }); // a page change inside the app
 
   let timer = 0;
   const say = (t) => { status.textContent = t; clearTimeout(timer); timer = setTimeout(() => { status.textContent = ''; }, 2500); };
