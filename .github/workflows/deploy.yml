@@ -1,0 +1,44 @@
+# Deploy to Cloudflare on every push to main: tests, content check, then wrangler deploy.
+# Generated files (text.json, strokes, search index, sw.js) are committed, because `npm run build`
+# needs git-ignored sources. So CI does not build; it checks that the precache in sw.js is current.
+# The copyright guard skips in CI (the book files are git-ignored); local `npm run check` runs it.
+# Needs the repository secret CLOUDFLARE_API_TOKEN. Without it, the job says so and deploys nothing.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - name: sw.js precache is current
+        run: |
+          npm run precache
+          git diff --exit-code app/sw.js || { echo "::error::app/sw.js is stale: run npm run build and commit"; exit 1; }
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No CLOUDFLARE_API_TOKEN secret: nothing deployed."
+            exit 0
+          fi
+          npx wrangler deploy
