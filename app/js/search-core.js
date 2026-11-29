@@ -112,28 +112,58 @@ export function keywords(q) {
 }
 
 /**
- * True when a word of the query (not a stop word, 2+ letters) is one whole token of the model. A made-up
- * word splits into word pieces ("zzqxv" is z ##z ##q ##x ##v), and the mean of those pieces lands near random
- * texts with a meaning score as high as a real query's, so meaning-only results show only for a query with a known word.
+ * True when the model knows word w: it is one whole token, or it splits into 2 or 3 word pieces of 3 or more
+ * letters each ("thankfulness" is thankful ##ness, "serenity" is ser ##enity). A made-up word splits into
+ * short pieces ("zzqxv" is z ##z ##q ##x ##v, "asdf" is as ##df, "qwer" is q ##wer). On 40 real words and 31
+ * made-up ones (late 2026), this kept 38 real words (not "equanimity", e ##qua ##ni ##mity, or "grieving",
+ * gr ##ieving) and let in 2 made-up ones ("flurgen", "foobar"), which then get weak idea matches.
+ */
+function knownWord(model, w) {
+  if (model.ids.has(w)) return true;
+  const pieces = wordPiece(w, model.ids);
+  return pieces.length >= 2 && pieces.length <= 3 && pieces.every((p) => p.replace(/^##/, '').length >= 3);
+}
+
+/**
+ * True when a word of the query (not a stop word, 2+ letters) is a word the model knows (knownWord). The
+ * mean of a made-up word's pieces lands near random texts with a meaning score as high as a real query's
+ * (0.31 for "asdf qwer", 0.26 for "loneliness"), so the page keeps meaning-only results only for a query
+ * with a known word.
  */
 export function knowsAWord(model, query) {
   if (!model) return false;
-  return preTokenize(query).some((w) => w.length >= 2 && /\p{L}/u.test(w) && !STOP.has(w) && model.ids.has(w));
+  return preTokenize(query).some((w) => w.length >= 2 && /\p{L}/u.test(w) && !STOP.has(w) && knownWord(model, w));
 }
 
-/** The lowest score of a result that no query word is in (meaning only). */
+/** A meaning-only result (no query word in it) never shows under this score. */
+export const MEANING_MIN = 0.15;
+/** At most this many meaning-only results show. */
+export const MEANING_MAX = 12;
+/** A meaning-only result of this score or more shows when it is within 60 % of the best one. */
 export const MEANING_FLOOR = 0.2;
 
 /**
- * The results worth showing, from rank()'s [doc, score, exact]: within 60 % of the top score and over a floor of
- * 0.12. The cutoff is relative because scores vary a lot by query (a Chinese term scores only on exact matches).
- * A meaning-only result (exact false) shows only when meaning is true (knowsAWord) and its score is MEANING_FLOOR
- * or more. The 60 % counts only the results that may show.
+ * The results worth showing, from rank()'s [doc, score, exact], in two groups: first the results that hold a
+ * query word (exact), then the results that are only close in meaning. Each group is cut by its own top score,
+ * because a word match adds a bonus to its score, and an idea query ("gratitude", "serenity") with no word in
+ * any text tops out near 0.2.
+ * - Exact: within 60 % of the top exact score, and over 0.12.
+ * - Meaning only: only when meaning is true (the query has a word the model knows: knowsAWord), at least
+ *   MEANING_MIN, and within 80 % of the top meaning score, or MEANING_FLOOR or more and within 60 % of it.
+ *   At most MEANING_MAX. Without the knowsAWord check, a made-up word such as "zzqxv" showed weak results
+ *   and never "Nothing close".
+ * limit: at most this many in all. The exact group comes first; the meaning group fills only the places left.
  */
-export function visibleResults(ranked, { meaning = true } = {}) {
-  const may = ranked.filter(([, s, exact = true]) => s > 0.01 && (exact || (meaning && s >= MEANING_FLOOR)));
-  const top = may[0]?.[1] || 0;
-  return may.filter(([, s]) => s >= Math.max(0.12, top * 0.6));
+export function visibleResults(ranked, { meaning = true, limit = Infinity } = {}) {
+  const exact = ranked.filter(([, s, e = true]) => e && s > 0.01);
+  const topExact = exact[0]?.[1] || 0;
+  const words = exact.filter(([, s]) => s >= Math.max(0.12, topExact * 0.6));
+  const close = meaning ? ranked.filter(([, s, e = true]) => !e && s >= MEANING_MIN) : [];
+  const topClose = close[0]?.[1] || 0;
+  const cut = Math.min(topClose * 0.8, Math.max(MEANING_FLOOR, topClose * 0.6));
+  const shown = words.slice(0, limit);
+  const ideas = close.filter(([, s]) => s >= cut).slice(0, Math.min(MEANING_MAX, limit - shown.length));
+  return [...shown, ...ideas];
 }
 
 /**
@@ -169,6 +199,12 @@ export function rank(model, query, { vecs, dim, texts, titles }, { limit = 40, f
   return out.slice(0, limit);
 }
 
+/**
+ * True when a text has a Latin letter. A doc in Chinese only is never a meaning-only match: the model knows few
+ * Han characters, so its vector is noise for a query in English.
+ */
+const latin = (text) => /\p{Script=Latin}/u.test(text);
+
 /** How many results the Search page shows. */
 export const SHOW = 40;
 
@@ -178,8 +214,8 @@ export const SHOW = 40;
  * meaning-only results that visibleResults() then removes ("Handan" showed "No close matches").
  */
 export function searchResults(model, query, index, { filter = null, show = SHOW } = {}) {
-  const ranked = rank(model, query, index, { limit: Infinity, filter });
-  return visibleResults(ranked, { meaning: knowsAWord(model, query) }).slice(0, show);
+  const ranked = rank(model, query, index, { limit: Infinity, filter }).filter(([d, , exact]) => exact !== false || latin(index.texts[d]));
+  return visibleResults(ranked, { meaning: knowsAWord(model, query), limit: show });
 }
 
 /**

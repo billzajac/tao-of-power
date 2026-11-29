@@ -91,12 +91,19 @@ export async function searchView(initial = '') {
   const chips = h('div', { class: 'filters', role: 'group', 'aria-label': 'Show' });
   const results = h('ol', { class: 'results' });
   const suggest = h('p', { class: 'suggest' }, 'Try: ', SUGGEST.map((s) => h('button', { class: 'chip', type: 'button', text: s, onclick: () => { input.value = s; search(); } })));
+  // Meaning-only results (no query word in them) come after the word matches, in their own list under a heading:
+  // a label inside the first list would be read as one more result.
+  const ideasLabel = h('h2', { class: 'results-label', text: 'Close in meaning', hidden: true });
+  const ideasList = h('ol', { class: 'results', hidden: true });
   const clearBtn = h('button', {
     type: 'button', class: 'search-clear', 'aria-label': 'Clear the search', hidden: !initial,
+    onpointerdown: (e) => e.preventDefault(), // keep the focus (and the phone keyboard) in the box
     onclick: () => { clearTimeout(timer); input.value = ''; search(); input.focus(); },
   }, crossGlyph());
-  const form = h('form', { class: 'search-box', role: 'search', onsubmit: (e) => { e.preventDefault(); search(); input.blur(); } }, input, clearBtn);
-  let reveal = false; // the reader searched: when results show, scroll the search box to the top of the screen
+  const form = h('form', { class: 'search-box', role: 'search', onsubmit: (e) => { e.preventDefault(); input.blur(); search(); } }, input, clearBtn);
+  // The reader searched: when its results show, scroll the search box to the top of the screen. Only the first
+  // run after the search may scroll: a model or index that arrives seconds later does not move the page.
+  let reveal = false;
 
   const setStatus = () => {
     if (!index) status.textContent = 'Loading the index…';
@@ -109,12 +116,19 @@ export async function searchView(initial = '') {
     history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
     suggest.hidden = !!q;
     clearBtn.hidden = !input.value;
-    if (!q) { reveal = false; fill(results); setStatus(); return; } // no "2 results" over an empty list
+    const scroll = reveal;
+    reveal = false;
+    fill(ideasList);
+    ideasList.hidden = ideasLabel.hidden = true;
+    if (!q) { fill(results); setStatus(); return; } // no "2 results" over an empty list
     if (!index) { fill(results); return; }
     const types = FILTERS.find(([k]) => k === filter)[2];
     const shown = searchResults(model, q, index, { filter: types ? (d) => types.includes(index.docs[d].type) : null });
-    fill(results, ...shown.map(([d]) => resultRow(index.docs[d])));
-    if (reveal && shown.length) { reveal = false; boxToTop(form); }
+    const ideas = shown.filter(([, , exact]) => exact === false);
+    fill(results, ...shown.filter(([, , exact]) => exact !== false).map(([d]) => resultRow(index.docs[d])));
+    fill(ideasList, ...ideas.map(([d]) => resultRow(index.docs[d])));
+    ideasList.hidden = ideasLabel.hidden = !ideas.length;
+    if (scroll && shown.length) boxToTop(form);
     if (!shown.length) results.append(h('li', { class: 'muted', text: 'Nothing close. Try other words, or fewer.' }));
     if (model) status.textContent = shown.length ? `${shown.length} result${shown.length === 1 ? '' : 's'}` : 'No close matches.';
   };
@@ -131,7 +145,8 @@ export async function searchView(initial = '') {
     if (!input.value.trim()) counter.cancel(); // cleared: a pending count stops now, not after the debounce
     timer = setTimeout(search, 160);
   });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); search(); input.blur(); } });
+  // Enter: close the keyboard first, so the scroll to the results is measured on the screen that stays.
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); input.blur(); search(); } });
 
   setStatus();
   // setTimeout: when the files are already loaded, these resolve before route() attaches the view.
@@ -147,7 +162,7 @@ export async function searchView(initial = '') {
     h('h1', { text: 'Search' }),
     h('p', { class: 'muted', text: 'Search by idea, not only by word: “letting go”, “grief”, “a ruler who taxes too much”. It looks through the passages, notes, questions, stories, art, and echoes. Everything runs on this device.' }),
     form,
-    chips, status, suggest, results);
+    chips, status, suggest, results, ideasLabel, ideasList);
 }
 
 /** The clear button's glyph: a thin ×. */
@@ -161,9 +176,11 @@ function crossGlyph() {
  * heading, intro, and keyboard leave no room for them). Only down: a box already at the top, or above it, stays.
  */
 function boxToTop(form) {
+  // On iPhone an open keyboard can pan the visible part of the page down (visualViewport.offsetTop), as in
+  // keepAboveKeyboard() in ui.js.
   const bar = document.querySelector('.bar');
-  const y = form.getBoundingClientRect().top - (bar ? bar.getBoundingClientRect().bottom : 0) - 8;
+  const top = Math.max(globalThis.visualViewport?.offsetTop ?? 0, bar ? bar.getBoundingClientRect().bottom : 0);
+  const y = form.getBoundingClientRect().top - top - 8;
   if (y < 4) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  scrollBy({ top: y, behavior: still ? 'auto' : 'smooth' });
+  scrollBy({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }

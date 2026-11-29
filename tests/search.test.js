@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tokenize, loadModel, embed, keywords, rank, toInt8, bytesHash, indexFromFiles, makeIndexLoader, knowsAWord, visibleResults, searchResults, MEANING_FLOOR } from '../app/js/search-core.js';
+import { tokenize, loadModel, embed, keywords, rank, toInt8, bytesHash, indexFromFiles, makeIndexLoader, knowsAWord, visibleResults, searchResults, MEANING_FLOOR, MEANING_MIN, MEANING_MAX } from '../app/js/search-core.js';
 
 const root = new URL('../', import.meta.url);
 const meta = JSON.parse(readFileSync(new URL('app/model/potion-r29k-256-q4.json', root)));
@@ -109,20 +109,35 @@ test('knowsAWord: zzqxv and asdf qwer are unknown; loneliness and water are know
   // Made-up words split into word pieces (zzqxv: z ##z ##q ##x ##v): the mean of the pieces is noise.
   for (const q of ['zzqxv', 'asdf qwer', 'xyz', 'qqq', 'blorp', 'the', 'what is it', '', '井', '🙂']) assert.equal(knowsAWord(model, q), false, q);
   for (const q of ['loneliness', 'water', 'my mother died', 'Feeling stuck?']) assert.equal(knowsAWord(model, q), true, q);
+  // A real word the model holds in 2 or 3 long pieces: thankful ##ness, ser ##enity, tranquil ##ity.
+  for (const q of ['thankfulness', 'serenity', 'tranquility', 'gratitude']) assert.equal(knowsAWord(model, q), true, q);
+  // Four pieces, or a piece under 3 letters, is too short to trust: e ##qua ##ni ##mity, as ##df.
+  for (const q of ['equanimity', 'asdf']) assert.equal(knowsAWord(model, q), false, q);
   assert.equal(knowsAWord(null, 'water'), false, 'no model yet');
 });
 
-test('visibleResults drops meaning-only results for an unknown word and keeps exact ones', () => {
+test('visibleResults: word matches first, then meaning-only matches, each group cut by its own top score', () => {
   // [doc, score, exact]: exact = a query word is in the doc's text.
   const shown = (ranked, o) => visibleResults(ranked, o).map(([d]) => d);
   const f = MEANING_FLOOR;
-  assert.equal(f, 0.2);
-  assert.deepEqual(shown([[0, f + 0.1, false], [1, f, false], [2, f - 0.01, false]]), [0, 1]);
-  assert.deepEqual(shown([[0, f + 0.1, false], [1, 0.2, true]], { meaning: false }), [1]);
-  // The 60 % cutoff counts only the results that may show.
+  // Word matches first, even under a higher meaning-only score.
+  assert.deepEqual(shown([[0, 0.5, false], [1, 0.2, true]]), [1, 0]);
+  // An idea query with no word in any text ("gratitude"): the best one is under MEANING_FLOOR and still shows,
+  // with the others within 80 % of it.
+  assert.deepEqual(shown([[0, 0.21, false], [1, 0.17, false], [2, 0.16, false]]), [0, 1]); // 0.8 x 0.21 = 0.168
+  // At MEANING_FLOOR or more, 60 % of the top is enough.
+  assert.deepEqual(shown([[0, 0.3, false], [1, f, false], [2, f - 0.01, false]]), [0, 1]); // min(0.24, max(0.2, 0.18))
+  assert.deepEqual(shown([[0, MEANING_MIN - 0.01, false]]), [], 'never under MEANING_MIN');
+  // No known word in the query: meaning-only results never show.
   assert.deepEqual(shown([[0, 0.5, false], [1, 0.2, true]], { meaning: false }), [1]);
-  assert.deepEqual(shown([[0, 0.5, false], [1, 0.2, true]]), [0]);
-  assert.deepEqual(shown([[0, 0.3, true], [1, f + 0.02, false]]), [0, 1]);
+  // At most MEANING_MAX, and they fill only the places the word matches leave.
+  const ideas = Array.from({ length: 30 }, (_, i) => [i, 0.3, false]);
+  assert.equal(shown(ideas).length, MEANING_MAX);
+  const words = Array.from({ length: 38 }, (_, i) => [100 + i, 0.4, true]);
+  assert.deepEqual(shown([...words, ...ideas], { limit: 40 }).slice(36), [136, 137, 0, 1]);
+  const full = shown([...words, [200, 0.4, true], [201, 0.4, true], ...ideas], { limit: 40 });
+  assert.equal(full.length, 40);
+  assert.ok(full.every((d) => d >= 100), 'no idea pushes out a word match');
   assert.deepEqual(shown([]), []);
 });
 
@@ -143,6 +158,23 @@ test('shipped index: "zzqxv" shows nothing; "water" and "letting go of control" 
   const shown = (q) => visibleResults(rank(model, q, index, { limit: 40 }), { meaning: knowsAWord(model, q) });
   for (const q of ['zzqxv', 'asdf qwer', 'xyz', 'qqq', 'blorp']) assert.equal(shown(q).length, 0, q);
   for (const q of ['water', 'letting go of control']) assert.ok(shown(q).length > 0, q);
+});
+
+test('shipped index: an idea with no word in the book still finds ideas, after every word match', () => {
+  const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
+  const v = readFileSync(new URL('app/data/search/vecs.bin', root));
+  const index = indexFromFiles(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  for (const q of ['thankfulness', 'forgiveness', 'jealousy']) assert.ok(searchResults(model, q, index).length >= 3, q);
+  for (const q of ['gratitude', 'peace', 'serenity', 'loneliness', 'letting go of control', 'water', 'Cook Ding']) {
+    const flags = searchResults(model, q, index).map(([, , exact]) => exact);
+    assert.ok(flags.length > 0, q);
+    assert.equal(flags.indexOf(false) === -1 ? -1 : flags.slice(flags.indexOf(false)).indexOf(true), -1, `${q}: a word match after an idea match`);
+  }
+  // A doc in Chinese only is never an idea match. (In late 2026 every doc of this index has a Latin letter, so
+  // this guards the next build, not today's; book-of-changes has Chinese-only docs and tests them.)
+  for (const q of ['water', 'peace', 'gratitude']) {
+    assert.ok(searchResults(model, q, index).every(([d, , exact]) => exact || /\p{Script=Latin}/u.test(index.texts[d])), q);
+  }
 });
 
 test('shipped index: an exact word past rank 40 still shows ("Handan" finds its note)', () => {
