@@ -1,4 +1,5 @@
 // Search by idea: static-embedding similarity plus exact-word matches, all in the browser.
+import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
 import { loadModel, makeIndexLoader, searchResults } from '../search-core.js';
 import { getArt, getEchoes, getWing, getPassage } from '../data.js';
@@ -31,10 +32,6 @@ function loadSearchModel() {
   return modelP;
 }
 
-const LABEL = {
-  passage: 'Passage', note: 'Note', question: 'Question to sit with', plate: 'Character', story: 'Story',
-  art: 'Art', echo: 'Echo', wing: 'R. L. Wing (summary)', glossary: 'Glossary', culture: 'In our time',
-};
 const FILTERS = [
   ['all', 'All', null],
   ['passage', 'Passages', ['passage', 'question', 'plate']],

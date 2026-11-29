@@ -3,6 +3,7 @@
 // by app/js/search-core.js (the same code the browser runs on the query).
 // Writes app/data/search/index.json and app/data/search/vecs.bin.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { LABEL } from '../app/js/search-labels.js';
 import { loadModel, embed, toInt8, bytesHash } from '../app/js/search-core.js';
 
 const root = new URL('../', import.meta.url);
@@ -19,13 +20,15 @@ const fold = (s) => plain(s).toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, 
 
 const docs = [];
 const add = (type, key, title, body, passages = [], snippetFrom = body) => {
-  docs.push({ type, key, title: plain(title), snippet: snip(snippetFrom), passages, body: `${plain(title)}. ${plain(body)}` });
+  docs.push({ type, key, title: plain(title), snippet: snip(snippetFrom), passages, body: `${plain(title)}. ${plain(body)}`, excerpt: snip(body, 600) });
 };
 
+const titles = {};
 const files = readdirSync(new URL('app/data/passages/', root)).filter((f) => /^\d\d\.json$/.test(f)).sort();
 for (const f of files) {
   const p = read(`app/data/passages/${f}`);
   const n = p.n;
+  titles[n] = p.title;
   const rendering = p.rendering.filter((l) => l.trim()).map(plain).join(' / ');
   add('passage', n, `${n} · ${p.title}`, `${rendering} ${Object.values(p.lenses || {}).join(' ')}`, [n], rendering);
   for (const [id, note] of Object.entries(p.notes || {})) add('note', [n, id], note.title, note.body, [n]);
@@ -70,5 +73,14 @@ writeFileSync(new URL('index.json', out), JSON.stringify({
   text: docs.map((d) => fold(d.body)),
 }));
 writeFileSync(new URL('vecs.bin', out), Buffer.from(vecs.buffer));
+// Library search (library.tensor.group): same doc order as index.json.
+const BOOK = { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.tensor.group' };
+writeFileSync(new URL('library.json', out), JSON.stringify({
+  v: 1, book: BOOK, vecsHash: bytesHash(vecs.buffer), labels: LABEL,
+  docs: docs.map((d) => (d.passages.length
+    ? { href: `#/p/${d.passages[0]}`, context: `Passage ${d.passages[0]} · ${titles[d.passages[0]]}` }
+    : { href: `#/search?q=${encodeURIComponent(d.title)}`, context: '' })),
+}));
+writeFileSync(new URL('excerpts.json', out), JSON.stringify({ v: 1, vecsHash: bytesHash(vecs.buffer), excerpts: docs.map((d) => d.excerpt) }));
 const by = docs.reduce((m, d) => ((m[d.type] = (m[d.type] || 0) + 1), m), {});
 console.log(`search: ${docs.length} entries`, by);

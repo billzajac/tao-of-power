@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('../app/', import.meta.url));
-const SKIP = new Set(['sw.js', 'index.html']);
+const SKIP = new Set(['sw.js', 'index.html', '_headers']);
 const LAZY = ['art/', 'model/', 'data/search/', 'audio/'];
 
 /** Hash every file under app/<dir>, recursively, in a stable order. */

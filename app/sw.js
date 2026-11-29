@@ -1,9 +1,9 @@
 /* Offline service worker. The precache block is written by scripts/build-precache.mjs. */
 importScripts('js/sw-range.js'); // taoRange: Range (206) answers for cached audio, and the recordings to keep
 // <precache>
-const VERSION = '9aab88ae07bd';
+const VERSION = '1c5dd99d6b22';
 const ART_VERSION = '3cfa7432';
-const SEARCH_VERSION = '10b79188';
+const SEARCH_VERSION = '37a32432';
 const MODEL_VERSION = 'a31ada72';
 const AUDIO_VERSION = 'a8506e97';
 const FILES = [
@@ -304,6 +304,7 @@ const FILES = [
  "js/notes.js",
  "js/search-core.js",
  "js/search-count.js",
+ "js/search-labels.js",
  "js/share-menu.js",
  "js/share.js",
  "js/sheet.js",
