@@ -679,15 +679,16 @@ a.ref.ext { overflow-wrap: anywhere; }
 
 .home-art { margin: 1rem auto 0; max-width: 26rem; }
 .home-art .art-btn { width: fit-content; max-width: 100%; margin: 0 auto; }
-.home-art img { width: auto; height: auto; max-width: 100%; max-height: 220px; border-radius: 8px; display: block; }
+/* svh: the height with the browser's bars shown. It does not change when Safari hides its bars on scroll,
+   so the picture keeps its size (a max-height media query flipped on scroll and the picture jumped). */
+.home-art img { width: auto; height: auto; max-width: 100%; max-height: min(220px, 24svh); border-radius: 8px; display: block; }
 .home-art figcaption { margin-top: max(8px, .5rem); }
 .home-art figcaption a { color: var(--ink-2); display: inline-flex; align-items: center; min-height: var(--tap); }
 .home-art + .lede { margin: .5rem auto 1rem; }
-@media (max-width: 30rem) and (max-height: 44rem) {
+@media (max-width: 30rem) {
   .draw:has(.home-art) { padding-top: 0; }
   .draw .home-head .intro { line-height: 1.4; }
   .draw .home-art { margin-top: .5rem; }
-  .draw .home-art img { max-height: 140px; }
   .draw .home-art + .lede { font-size: 1rem; line-height: 1.4; margin: .5rem auto; }
   .draw .home-art + .lede + .actions { margin-top: .5rem; }
 }
