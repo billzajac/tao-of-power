@@ -605,7 +605,6 @@ button.crumb:active { color: var(--seal); }
 
 /* Phone tap targets (2026-11-23 audit): at least 44px tall, at least 8px apart. */
 .draw .how-link { margin-top: 1.4rem; }
-.draw .library-note { margin-top: .4rem; }
 .draw .how-link a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .75rem; }
 .chip { min-height: var(--tap); padding: .45rem .95rem; }
 .filters, .lib-links { gap: .55rem; }
