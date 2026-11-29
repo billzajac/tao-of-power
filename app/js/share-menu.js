@@ -36,11 +36,11 @@ function nodes(size) {
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', class: 'share-glyph' })) svg.setAttribute(k, v);
   for (const [cx, cy] of [[18, 5], [6, 12], [18, 19]]) {
     const c = document.createElementNS(SVGNS, 'circle');
-    for (const [k, v] of Object.entries({ cx, cy, r: 2.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8 })) c.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ cx, cy, r: 2.3, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 })) c.setAttribute(k, v);
     svg.append(c);
   }
   const p = document.createElementNS(SVGNS, 'path');
-  for (const [k, v] of Object.entries({ d: 'M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round' })) p.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ d: 'M8.1 10.8l7.8-4.6M8.1 13.2l7.8 4.6', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' })) p.setAttribute(k, v);
   svg.append(p);
   return svg;
 }
@@ -88,7 +88,7 @@ function hint(mode, after) {
 export function mountShareMenu(slot, { url = () => location.href.split('#')[0], title = () => document.title, after = null, onEvent = () => {} } = {}) {
   if (!slot) return;
   const id = `share-menu-${Math.random().toString(36).slice(2, 8)}`;
-  const toggle = el('button', { type: 'button', class: 'share-toggle', 'aria-label': 'Share or add to Home Screen', 'aria-expanded': 'false', 'aria-controls': id }, nodes(20));
+  const toggle = el('button', { type: 'button', class: 'share-toggle', 'aria-label': 'Share or add to Home Screen', 'aria-expanded': 'false', 'aria-controls': id }, nodes(17));
   const shareItem = el('button', { type: 'button', class: 'share-item', text: 'Share this page' });
   const addItem = el('button', { type: 'button', class: 'share-item', 'aria-expanded': 'false', text: 'Add to Home Screen' });
   const help = el('div', { class: 'share-help', hidden: true });

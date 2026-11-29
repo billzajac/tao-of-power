@@ -1,5 +1,5 @@
 // Search by idea: static-embedding similarity plus exact-word matches, all in the browser.
-import { h, fill } from '../ui.js';
+import { h, s, fill } from '../ui.js';
 import { loadModel, makeIndexLoader, searchResults } from '../search-core.js';
 import { getArt, getEchoes, getWing, getPassage } from '../data.js';
 import { openNote, openGlossary } from '../notes.js';
@@ -91,6 +91,12 @@ export async function searchView(initial = '') {
   const chips = h('div', { class: 'filters', role: 'group', 'aria-label': 'Show' });
   const results = h('ol', { class: 'results' });
   const suggest = h('p', { class: 'suggest' }, 'Try: ', SUGGEST.map((s) => h('button', { class: 'chip', type: 'button', text: s, onclick: () => { input.value = s; search(); } })));
+  const clearBtn = h('button', {
+    type: 'button', class: 'search-clear', 'aria-label': 'Clear the search', hidden: !initial,
+    onclick: () => { clearTimeout(timer); input.value = ''; search(); input.focus(); },
+  }, crossGlyph());
+  const form = h('form', { class: 'search-box', role: 'search', onsubmit: (e) => { e.preventDefault(); search(); input.blur(); } }, input, clearBtn);
+  let reveal = false; // the reader searched: when results show, scroll the search box to the top of the screen
 
   const setStatus = () => {
     if (!index) status.textContent = 'Loading the index…';
@@ -102,22 +108,25 @@ export async function searchView(initial = '') {
     const q = input.value.trim();
     history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
     suggest.hidden = !!q;
-    if (!q) { fill(results); setStatus(); return; } // no "2 results" over an empty list
+    clearBtn.hidden = !input.value;
+    if (!q) { reveal = false; fill(results); setStatus(); return; } // no "2 results" over an empty list
     if (!index) { fill(results); return; }
     const types = FILTERS.find(([k]) => k === filter)[2];
     const shown = searchResults(model, q, index, { filter: types ? (d) => types.includes(index.docs[d].type) : null });
     fill(results, ...shown.map(([d]) => resultRow(index.docs[d])));
+    if (reveal && shown.length) { reveal = false; boxToTop(form); }
     if (!shown.length) results.append(h('li', { class: 'muted', text: 'Nothing close. Try other words, or fewer.' }));
     if (model) status.textContent = shown.length ? `${shown.length} result${shown.length === 1 ? '' : 's'}` : 'No close matches.';
   };
   // Only the reader's actions count a search; the index or the model arriving just runs the results again.
   const counter = makeSearchCounter({ track, onPage: () => input.isConnected && location.hash.startsWith('#/search') });
-  const search = () => { run(); counter.count(input.value.trim(), filter); };
+  const search = () => { reveal = true; run(); counter.count(input.value.trim(), filter); };
   const drawChips = () => fill(chips, ...FILTERS.map(([k, label]) => h('button', {
     type: 'button', class: 'chip', 'aria-pressed': String(filter === k), text: label, onclick: () => { filter = k; drawChips(); search(); },
   })));
   drawChips();
   input.addEventListener('input', () => {
+    clearBtn.hidden = !input.value;
     clearTimeout(timer);
     if (!input.value.trim()) counter.cancel(); // cleared: a pending count stops now, not after the debounce
     timer = setTimeout(search, 160);
@@ -137,6 +146,24 @@ export async function searchView(initial = '') {
     libraryLinks('search'),
     h('h1', { text: 'Search' }),
     h('p', { class: 'muted', text: 'Search by idea, not only by word: “letting go”, “grief”, “a ruler who taxes too much”. It looks through the passages, notes, questions, stories, art, and echoes. Everything runs on this device.' }),
-    h('form', { class: 'search-box', role: 'search', onsubmit: (e) => { e.preventDefault(); search(); input.blur(); } }, input),
+    form,
     chips, status, suggest, results);
+}
+
+/** The clear button's glyph: a thin ×. */
+function crossGlyph() {
+  return s('svg', { viewBox: '0 0 24 24', width: 18, height: 18, 'aria-hidden': 'true' },
+    s('path', { d: 'M6 6l12 12M18 6L6 18', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+}
+
+/**
+ * Scroll the search box up to just under the sticky top bar, so the results show under it (on a phone the
+ * heading, intro, and keyboard leave no room for them). Only down: a box already at the top, or above it, stays.
+ */
+function boxToTop(form) {
+  const bar = document.querySelector('.bar');
+  const y = form.getBoundingClientRect().top - (bar ? bar.getBoundingClientRect().bottom : 0) - 8;
+  if (y < 4) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scrollBy({ top: y, behavior: still ? 'auto' : 'smooth' });
 }
