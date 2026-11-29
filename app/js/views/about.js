@@ -101,7 +101,7 @@ const out = (href, text) => h('a', { href, text, rel: 'noopener noreferrer' });
 function libraryLinks() {
   return h('div', { class: 'history' },
     h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Library'), ', beside the ', out('https://yijing.tensor.group/', 'Yi Jing'),
-      '. ', out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the book was written as it is: a map, the powers of each age, its characters from oracle bone to brush, its readers, the works it inspired, and the art.'));
+      '. ', out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the book was written as it is: a map, the powers of each age, its characters from oracle bone to brush, its readers, works paired with its passages, and the art.'));
 }
 const NAME = [['道', 'dào', 'way'], ['德', 'dé', 'power, virtue'], ['經', 'jīng', 'warp; classic']];
 /** Move "More" buttons out of each paragraph into a row of their own below it. */
