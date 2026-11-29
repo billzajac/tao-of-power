@@ -47,6 +47,7 @@ export async function aboutView(section) {
   return linkRefsIn(h('section', { class: 'about' },
     h('h1', { text: 'About' }),
     h('p', { class: 'lead', text: 'This is an interactive tool for exploring the Tao Te Ching. It offers a way to meet the text one passage at a time: by chance, slowly, with room to write. Below: where the text came from, who has used it and why, and how you might use it, and this tool, today.' }),
+    libraryLinks(),
 
     history(map),
     useToday(),
@@ -95,6 +96,13 @@ export async function aboutView(section) {
 }
 
 const para = (t) => h('p', { text: t });
+const out = (href, text) => h('a', { href, text, rel: 'noopener noreferrer' });
+/** This app is one book in the Library; the Atlas sets it beside the Yi Jing. */
+function libraryLinks() {
+  return h('div', { class: 'history' },
+    h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Library'), ', beside the ', out('https://yijing.tensor.group/', 'Yi Jing'),
+      '. ', out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the book was written as it is: a map, the powers of each age, its characters from oracle bone to brush, its readers, the works it inspired, and the art.'));
+}
 const NAME = [['道', 'dào', 'way'], ['德', 'dé', 'power, virtue'], ['經', 'jīng', 'warp; classic']];
 /** Move "More" buttons out of each paragraph into a row of their own below it. */
 function liftMore(root) {
@@ -113,7 +121,7 @@ const zh = (t) => h('span', { lang: 'zh-Hant', text: t });
 
 function history(map) {
   return liftMore(h('div', { class: 'history' },
-    h('h2', { text: 'The name' }),
+    h('h2', { id: 's-name', text: 'The name' }),
     h('p', {}, 'The title has three characters. Tap one to see how it is built.'),
     h('div', { class: 'name-chars' }, NAME.map(([c, py, en]) => h('button', {
       class: 'name-char', type: 'button', 'aria-label': `${c} ${py}, ${en}: open the character`, onclick: () => openChar(c),
@@ -129,7 +137,7 @@ function history(map) {
     h('p', {}, '“Tao Te Ching” and “Daodejing” are one name in two spellings. “Tao Te Ching” is the older Wade–Giles spelling, in which T stands for a sound close to English d. “Daodejing” is pinyin, the spelling China adopted in 1958. The notes on this site use pinyin. ', more('daodejing', 'Daodejing')),
     h('p', {}, 'You will meet other spellings too. For ', zh('老子'), ': Lao Tzu, Lao-tse, Laotse, Lao Tse, Lao Tsu. For ', zh('道德經'), ': Tâo Teh King (Legge’s 1891 title), Tao Te King (common in German and many French books), Tao-tö king (also French), Dao De Jing. They come from different ways of writing Chinese sounds in the Latin alphabet, and from different languages’ habits. All of them name the same figure and the same book.'),
 
-    h('h2', { text: 'The text' }),
+    h('h2', { id: 's-text', text: 'The text' }),
     para('The book is about 5,000 Chinese characters in 81 short chapters.'),
     para('It is written in a compressed, often rhymed, often paradoxical style. Many lines have no stated subject and no tense. That openness is one reason why there are hundreds of translations, and why they differ so widely.'),
 
@@ -151,8 +159,10 @@ function history(map) {
     para('In 1993, at Guodian in Hubei, a tomb from about 300 BCE gave up bundles of bamboo strips. They hold about two-fifths of the text, in a different order, alongside other writings. The Guodian strips show that much of the material existed by the late 4th century BCE, but perhaps not yet as one fixed book. A Han dynasty bamboo copy adds a third early witness. Peking University acquired it in 2009 from the antiquities market, so, unlike the other two, its tomb is not known.'),
     figure('bamboo-slips', 'Bamboo slips from a Chu tomb of the same age as Guodian. Texts were written in a column down each strip, and the strips were tied into a roll.'),
     para('This site reads the received text that Wang Bi used in the 3rd century CE. Where the early manuscripts differ in a way that matters, a “Variant reading” note says so.'),
+    h('p', {}, 'The ', out('https://library.tensor.group/atlas/#made', 'Atlas'), ' sets these layers beside the layers of the Yi Jing, whose silk copy lay in the same tomb at Mawangdui.'),
 
     timeline(),
+    h('p', {}, 'The ', out('https://library.tensor.group/atlas/#when', 'Atlas'), ' shows this timeline beside the Yi Jing’s, age by age, with what happened elsewhere in the world.'),
     para('Why has it lasted? It is short. It is open enough that each age can find itself in it. And it says something that each age seems to need: that softness can outlast force, that less can be more, and that every extreme turns back toward its opposite.'),
   ));
 }
@@ -257,7 +267,7 @@ function mapSection(m) {
   svg.addEventListener('keydown', (e) => { const g = e.target.closest('.map-pt'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(Number(g.dataset.i), 'map'); } });
   key.addEventListener('click', (e) => { const b = e.target.closest('.map-key-btn'); if (b) select(Number(b.dataset.i), 'list'); });
   return h('section', { class: 'about-map-wrap' },
-    h('h3', { text: 'Where it happened' }),
+    h('h3', { id: 's-map', text: 'Where it happened' }),
     h('div', { class: 'map-box' }, svg),
     h('p', { class: 'muted small map-legend' }, h('span', { class: 'key-sym', 'aria-hidden': 'true' }), 'places in the story  ',
       h('span', { class: 'key-sym tomb', 'aria-hidden': 'true' }), 'tombs where the oldest copies were found. Tap a place on the map or in the list.'),
@@ -350,7 +360,7 @@ function timeline() {
   }
   show(0);
   return h('section', { class: 'dynasties' },
-    h('h3', { text: 'A timeline: China, and the book in it' }),
+    h('h3', { id: 's-timeline', text: 'A timeline: China, and the book in it' }),
     h('p', {}, 'From 221 BCE until imperial rule ended in 1912, China was ruled by emperors. A dynasty held power while it kept the “Mandate of Heaven”; floods, famine, and revolt were read as signs that heaven had withdrawn it. Borders grew and shrank with each dynasty, and for long periods several states shared the land. The Daodejing took shape in a time of division, and every age after read it in its own way. Drag the slider to move through the ages.'),
     bar, h('ol', { class: 'dyn-list' }, eras),
     h('p', { class: 'muted small', text: 'Bars: peak area, rough estimates (after the political scientist Rein Taagepera); other estimates differ widely, because borders were often claimed more than held. Today’s China is about 9.6 million km².' }));
