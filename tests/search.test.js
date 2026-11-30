@@ -212,3 +212,13 @@ test('shipped index: a query equal to a whole title ranks that doc first', () =>
   // Titles are folded: an accent in a title does not hide it from a plain query.
   assert.ok(index.titles.every((t) => t === t.normalize('NFD').replace(/\p{Mn}/gu, '')), 'titles have no accents');
 });
+
+test('shipped index: a passage found by its bare title (no number) ranks first', () => {
+  const index = shipped();
+  for (const n of [12, 8, 40]) {
+    const d = index.docs.findIndex((x) => x.type === 'passage' && x.key === n);
+    const bare = index.docs[d].title.replace(/^\d+ · /, '');
+    assert.deepEqual(index.docs[d].names, [bare], `names of passage ${n}`);
+    assert.equal(searchResults(model, bare, index)[0][0], d, bare);
+  }
+});

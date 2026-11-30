@@ -17,6 +17,7 @@ import { sayButton } from '../audio.js';
 import { track } from '../track.js';
 import { listenRow, followTarget, followAllowed, gestureLive, pageFollowDelta, pageFollowStep, lineOnScreen } from '../listen.js';
 import { openInYouTubeApp } from '../applink.js';
+import { hasItem, isPassageHash } from '../passage-query.js';
 
 // Small forms (﹕ ﹗) occur in the source text too; they end a clause like the normal marks.
 const CLAUSE_END = new Set(['，', '；', '。', '：', '！', '？', ',', '﹕', '﹗']);
@@ -46,18 +47,18 @@ const LENS = [
  * (notes, echoes, and Wing notes belong to one). An id that is not in the data opens nothing. Returns true when a sheet opened.
  */
 export async function openItem(kind, id, n, guard = () => true) {
-  if (kind === 'note') { const { rich: p } = await getPassage(n); if (!p?.notes?.[id]) return false; if (!guard()) return false; openNote(id, { notes: p.notes }, { passage: n }); return true; }
-  if (kind === 'story') { const art = await getArt(); const st = art.stories?.[id]; if (!st) return false; if (!guard()) return false; openStory(st, {}, { links: true }); return true; }
+  if (kind === 'note') { const { rich: p } = await getPassage(n); if (!hasItem(p?.notes, id)) return false; if (!guard()) return false; openNote(id, { notes: p.notes }, { passage: n }); return true; }
+  if (kind === 'story') { const art = await getArt(); const st = hasItem(art.stories, id) ? art.stories[id] : null; if (!st) return false; if (!guard()) return false; openStory(st, {}, { links: true }); return true; }
   if (kind === 'art') {
     const art = await getArt();
-    const a = art.catalog?.[id];
+    const a = hasItem(art.catalog, id) ? art.catalog[id] : null;
     const used = Object.entries(art.passages || {}).flatMap(([m, l]) => l.filter((e) => e.id === id).map((e) => [Number(m), e]));
     if (!a || !used.length) return false;
     if (!guard()) return false; openArt(a, used[0][1], {}, { passages: used.map(([m]) => m) });
     return true;
   }
-  if (kind === 'echo') { const ec = await getEchoes(); const e = (ec.passages?.[n] || []).find((x) => x.id === id); if (!e) return false; if (!guard()) return false; openEcho(e, {}, { passages: [n] }); return true; }
-  if (kind === 'wing') { const w = await getWing(); const note = w.passages?.[n]?.[id]; if (!note) return false; if (!guard()) return false; openWingNote(note, w.book); return true; }
+  if (kind === 'echo') { const ec = await getEchoes(); const e = (hasItem(ec.passages, String(n)) ? ec.passages[n] : []).find((x) => x.id === id); if (!e) return false; if (!guard()) return false; openEcho(e, {}, { passages: [n] }); return true; }
+  if (kind === 'wing') { const w = await getWing(); const list = hasItem(w.passages, String(n)) ? w.passages[n] : null; const note = hasItem(list, id) ? list[id] : null; if (!note) return false; if (!guard()) return false; openWingNote(note, w.book); return true; }
   return false;
 }
 
@@ -67,10 +68,9 @@ export async function openItem(kind, id, n, guard = () => true) {
  * Opening the sheet adds the only history entry, as every sheet does.
  */
 function linkedItemOpener(n, item, drawId) {
-  const here = `#/p/${n}?`;
   const after = drawId ? `#/p/${n}?d=${drawId}` : `#/p/${n}`; // the address once the item opens
   return async () => {
-    if (!location.hash.startsWith(here)) return; // the reader moved on
+    if (!isPassageHash(location.hash, n)) return; // the reader moved on
     history.replaceState(history.state, '', after);
     try { await openItem(item.kind, item.id, n, () => location.hash === after); } catch (e) { console.error(e); }
   };

@@ -18,8 +18,8 @@ const fold = (s) => plain(s).toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, 
 export function buildDocs(root = defaultRoot) {
   const read = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
   const docs = [];
-  const add = (type, key, title, body, passages = [], snippetFrom = body) => {
-    docs.push({ type, key, title: plain(title), snippet: snip(snippetFrom), passages, body: `${plain(title)}. ${plain(body)}`, plainBody: plain(body), excerpt: excerptOf(body) });
+  const add = (type, key, title, body, passages = [], snippetFrom = body, names = []) => {
+    docs.push({ type, key, title: plain(title), names, snippet: snip(snippetFrom), passages, body: `${plain(title)}. ${plain(body)}`, plainBody: plain(body), excerpt: excerptOf(body) });
   };
 
   const titles = {};
@@ -29,7 +29,7 @@ export function buildDocs(root = defaultRoot) {
     const n = p.n;
     titles[n] = p.title;
     const rendering = p.rendering.filter((l) => l.trim()).map(plain).join(' / ');
-    add('passage', n, `${n} · ${p.title}`, `${rendering} ${Object.values(p.lenses || {}).join(' ')}`, [n], rendering);
+    add('passage', n, `${n} · ${p.title}`, `${rendering} ${Object.values(p.lenses || {}).join(' ')}`, [n], rendering, [p.title]);
     for (const [id, note] of Object.entries(p.notes || {})) add('note', [n, id], note.title, note.body, [n]);
     for (const q of p.questions || []) add('question', [n, q.id], q.claim, `${q.claim} ${q.prompts.join(' ')}`, [n], q.prompts[0]);
     (p.plates || []).forEach((pl, i) => add('plate', [n, i], `${pl.c} ${pl.title || ''}`, `${pl.lesson} ${pl.brush}`, [n], pl.lesson));
@@ -71,6 +71,9 @@ const passageHref = (d) => {
 };
 const BOOK = { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.tensor.group' };
 
+// The doc count that index.json was written with, read back from the file.
+export const indexCount = (out) => JSON.parse(readFileSync(new URL('index.json', out), 'utf8')).count;
+
 // Writes library.json and excerpts.json. They share index.json's doc order, so a
 // different doc count means a stale or wrong docs list: throw before writing.
 export function writeLibraryExport(docs, vecsHash, count, out, titles) {
@@ -100,11 +103,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(out, { recursive: true });
   writeFileSync(new URL('index.json', out), JSON.stringify({
     model: MODEL, dim, count: docs.length, vecsHash,
-    docs: docs.map(({ type, key, title, snippet, passages }) => ({ type, key, title, snippet, passages })),
+    docs: docs.map(({ type, key, title, names, snippet, passages }) => ({ type, key, title, ...(names.length ? { names } : {}), snippet, passages })),
     text: docs.map((d) => fold(d.body)),
   }));
   writeFileSync(new URL('vecs.bin', out), Buffer.from(vecs.buffer));
-  writeLibraryExport(docs, vecsHash, docs.length, out, titles);
+  writeLibraryExport(docs, vecsHash, indexCount(out), out, titles);
   const by = docs.reduce((m, d) => ((m[d.type] = (m[d.type] || 0) + 1), m), {});
   console.log(`search: ${docs.length} entries`, by);
 }

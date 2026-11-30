@@ -41,3 +41,22 @@ test('passageItemQuery builds what passageQuery reads, encoded', () => {
   }
   assert.equal(passageItemQuery({ kind: 'note', id: 'a b' }), 'n=a%20b');
 });
+
+test('hasItem: an id from the address opens only an item that the data holds itself', async () => {
+  const { hasItem } = await import('../app/js/passage-query.js');
+  const data = { a: { x: 1 }, list: [{}, {}] };
+  for (const id of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'nope']) assert.equal(hasItem(data.a, id), false, id);
+  assert.equal(hasItem(data.a, 'x'), true);
+  for (const id of ['__proto__', 'constructor', 'length', '-1', '2', '1.5', '01', '']) assert.equal(hasItem(data.list, id), false, id);
+  for (const id of ['0', '1']) assert.equal(hasItem(data.list, id), true, id);
+  assert.equal(hasItem(null, 'x'), false);
+});
+
+test('isPassageHash: a zero-padded passage number still names the passage', async () => {
+  const { isPassageHash } = await import('../app/js/passage-query.js');
+  assert.equal(isPassageHash('#/p/8?n=x', 8), true);
+  assert.equal(isPassageHash('#/p/08?n=x', 8), true);
+  assert.equal(isPassageHash('#/p/008?n=x', 8), false);
+  assert.equal(isPassageHash('#/p/18?n=x', 8), false);
+  assert.equal(isPassageHash('#/p/8', 8), false);
+});

@@ -134,3 +134,8 @@ test('writeLibraryExport throws when the docs and the index differ in count', ()
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the build reads the index count back from the written index.json', async () => {
+  const { indexCount } = await import('../scripts/build-search.mjs');
+  assert.equal(indexCount(new URL('app/data/search/', root)), index.count);
+});

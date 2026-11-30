@@ -28,3 +28,13 @@ export function passageQuery(str) {
 
 /** The query text for one item, ids encoded: { kind: 'note', id: 'a b' } -> "n=a%20b". */
 export const passageItemQuery = ({ kind, id }) => `${PARAM[kind]}=${encodeURIComponent(id)}`;
+
+/** True when `id` names an own entry of a plain object, or a valid index of an array. "__proto__" and "constructor" name nothing. */
+export function hasItem(data, id) {
+  if (!data || typeof data !== 'object') return false;
+  if (Array.isArray(data)) return /^(0|[1-9]\d*)$/.test(id) && Number(id) < data.length;
+  return Object.hasOwn(data, id);
+}
+
+/** True when `hash` is a passage address for passage n, with or without a zero ("#/p/08?…" is passage 8) and with a query. */
+export const isPassageHash = (hash, n) => new RegExp(`^#/p/0?${n}\\?`).test(hash);
