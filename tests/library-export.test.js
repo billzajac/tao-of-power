@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { LABEL } from '../app/js/search-labels.js';
 import { passageQuery } from '../app/js/passage-query.js';
+import { buildDocs, excerptOf, writeLibraryExport } from '../scripts/build-search.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
@@ -101,4 +105,32 @@ test('excerpts are at most 601 characters; a cut one ends with an ellipsis', () 
 test('labels match the search page labels; the service worker skips _headers', () => {
   assert.deepEqual(lib.labels, LABEL);
   assert.ok(!readFileSync(new URL('app/sw.js', root), 'utf8').includes('_headers'));
+});
+
+test('each excerpt is the excerpt of that doc rebuilt from the data files', () => {
+  const { docs } = buildDocs(root);
+  assert.equal(docs.length, index.count);
+  docs.forEach((d, i) => {
+    assert.equal(d.title, index.docs[i].title, `${i}: doc order differs from index.json`);
+    assert.equal(exc.excerpts[i], excerptOf(d.plainBody), `${i}: ${d.title}`);
+    if (d.plainBody.length > 600) {
+      assert.ok(exc.excerpts[i].endsWith('…') && exc.excerpts[i].length <= 601, `${i}: a long body needs a cut excerpt`);
+    }
+  });
+  assert.ok(docs.some((d) => d.plainBody.length > 600));
+});
+
+test('writeLibraryExport throws when the docs and the index differ in count', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lib-export-'));
+  try {
+    mkdirSync(join(dir, 'out'));
+    copyFileSync(new URL('app/data/search/index.json', root), join(dir, 'out', 'index.json'));
+    const run = (n) => writeLibraryExport(
+      Array.from({ length: n }, () => ({ plainBody: 'x', passages: [], title: 't', type: 'glossary', key: 'k' })),
+      'h', index.count, new URL('out/', pathToFileURL(dir + '/')), {},
+    );
+    for (const n of [index.count - 1, index.count + 1]) {
+      assert.throws(() => run(n), (e) => e.message.includes(String(n)) && e.message.includes(String(index.count)));
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
