@@ -4,11 +4,10 @@
 // Writes app/data/search/index.json and app/data/search/vecs.bin.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { LABEL } from '../app/js/search-labels.js';
-import { loadModel, embed, toInt8, bytesHash } from '../app/js/search-core.js';
+import { MODEL, loadModel, embed, toInt8, bytesHash } from '../app/js/search-core.js';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
-const MODEL = 'potion-r29k-256-q4';
 
 const meta = read(`app/model/${MODEL}.json`);
 const bin = readFileSync(new URL(`app/model/${MODEL}.bin`, root));

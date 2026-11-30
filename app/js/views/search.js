@@ -1,7 +1,8 @@
 // Search by idea: static-embedding similarity plus exact-word matches, all in the browser.
 import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
-import { loadModel, makeIndexLoader, searchResults } from '../search-core.js';
+import { MODEL, loadModel, searchResults } from '../search-core.js';
+import { makeIndexLoader } from '../search-load.js';
 import { getArt, getEchoes, getWing, getPassage } from '../data.js';
 import { openNote, openGlossary } from '../notes.js';
 import { openArt, openStory, openEcho, openWingNote } from './passage.js';
@@ -9,20 +10,9 @@ import { libraryLinks } from './library.js';
 import { track } from '../track.js';
 import { makeSearchCounter } from '../search-count.js';
 
-const MODEL = 'potion-r29k-256-q4';
 let modelP = null;
 
-/** Delete these files from every cache of this site (sw.js keeps the search files in one of them). */
-async function forgetCached(paths) {
-  try {
-    for (const name of await caches.keys()) {
-      const c = await caches.open(name);
-      for (const p of paths) await c.delete(p);
-    }
-  } catch { /* no CacheStorage here (or blocked): the fetch with cache 'reload' still asks the server */ }
-}
-
-const loadIndex = makeIndexLoader({ forget: forgetCached });
+const loadIndex = makeIndexLoader();
 
 function loadSearchModel() {
   modelP ||= Promise.all([

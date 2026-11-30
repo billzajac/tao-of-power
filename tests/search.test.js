@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tokenize, loadModel, embed, keywords, rank, toInt8, bytesHash, indexFromFiles, makeIndexLoader, knowsAWord, visibleResults, searchResults, MEANING_FLOOR, MEANING_MIN, MEANING_MAX } from '../app/js/search-core.js';
+import { tokenize, loadModel, embed, keywords, rank, toInt8, bytesHash, loadIndex, knowsAWord, visibleResults, searchResults, MEANING_FLOOR, MEANING_MIN, MEANING_MAX } from '../app/js/search-core.js';
+import { makeIndexLoader } from '../app/js/search-load.js';
 
 const root = new URL('../', import.meta.url);
 const meta = JSON.parse(readFileSync(new URL('app/model/potion-r29k-256-q4.json', root)));
@@ -42,15 +43,15 @@ test('rank: meaning beats wording, and exact names get a bonus', () => {
 const toBuf = (a) => new Int8Array(a).buffer;
 const IX = { dim: 2, count: 2, vecsHash: '15fa0829', docs: [{ title: 'Café Night' }, { title: 'MORNING' }], text: ['cafe night', 'morning'] };
 
-test('indexFromFiles refuses vectors of the wrong size or another build', () => {
+test('loadIndex refuses vectors of the wrong size or another build', () => {
   assert.equal(bytesHash(toBuf([1, -2, 3, -4])), '15fa0829'); // FNV-1a of the bytes 01 fe 03 fc
-  const ok = indexFromFiles(IX, toBuf([1, -2, 3, -4]));
+  const ok = loadIndex(IX, toBuf([1, -2, 3, -4]));
   assert.deepEqual([...ok.vecs], [1, -2, 3, -4]);
-  assert.deepEqual([ok.dim, ok.titles, ok.texts], [2, ['café night', 'morning'], ['cafe night', 'morning']]);
+  assert.deepEqual([ok.dim, ok.titles, ok.texts], [2, ['cafe night', 'morning'], ['cafe night', 'morning']]);
   const mismatch = (e) => e.code === 'index-mismatch';
-  for (const n of [0, 3, 6]) assert.throws(() => indexFromFiles(IX, new Int8Array(n).buffer), mismatch, `${n} values`);
-  assert.throws(() => indexFromFiles(IX, toBuf([3, -4, 1, -2])), mismatch, 'same size, other bytes');
-  assert.throws(() => indexFromFiles({ ...IX, vecsHash: undefined }, toBuf([1, -2, 3, -4])), mismatch, 'an index that names no hash');
+  for (const n of [0, 3, 6]) assert.throws(() => loadIndex(IX, new Int8Array(n).buffer), mismatch, `${n} values`);
+  assert.throws(() => loadIndex(IX, toBuf([3, -4, 1, -2])), mismatch, 'same size, other bytes');
+  assert.throws(() => loadIndex({ ...IX, vecsHash: undefined }, toBuf([1, -2, 3, -4])), mismatch, 'an index that names no hash');
 });
 
 // A fetch that serves real Response objects and records each request: [path, init.cache].
@@ -99,7 +100,7 @@ test('makeIndexLoader: a mismatch forgets both files and fetches once more; a se
 test('the shipped index names the hash of the shipped vecs.bin', () => {
   const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
   const v = readFileSync(new URL('app/data/search/vecs.bin', root));
-  const out = indexFromFiles(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  const out = loadIndex(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
   assert.equal(out.docs.length, ix.count);
 });
 
@@ -154,7 +155,7 @@ test('rank marks each result exact (a query word is in the text) or meaning only
 test('shipped index: "zzqxv" shows nothing; "water" and "letting go of control" still show results', () => {
   const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
   const v = readFileSync(new URL('app/data/search/vecs.bin', root));
-  const index = indexFromFiles(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  const index = loadIndex(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
   const shown = (q) => visibleResults(rank(model, q, index, { limit: 40 }), { meaning: knowsAWord(model, q) });
   for (const q of ['zzqxv', 'asdf qwer', 'xyz', 'qqq', 'blorp']) assert.equal(shown(q).length, 0, q);
   for (const q of ['water', 'letting go of control']) assert.ok(shown(q).length > 0, q);
@@ -163,7 +164,7 @@ test('shipped index: "zzqxv" shows nothing; "water" and "letting go of control" 
 test('shipped index: an idea with no word in the book still finds ideas, after every word match', () => {
   const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
   const v = readFileSync(new URL('app/data/search/vecs.bin', root));
-  const index = indexFromFiles(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  const index = loadIndex(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
   for (const q of ['thankfulness', 'forgiveness', 'jealousy']) assert.ok(searchResults(model, q, index).length >= 3, q);
   for (const q of ['gratitude', 'peace', 'serenity', 'loneliness', 'letting go of control', 'water', 'Cook Ding']) {
     const flags = searchResults(model, q, index).map(([, , exact]) => exact);
@@ -180,10 +181,34 @@ test('shipped index: an idea with no word in the book still finds ideas, after e
 test('shipped index: an exact word past rank 40 still shows ("Handan" finds its note)', () => {
   const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
   const v = readFileSync(new URL('app/data/search/vecs.bin', root));
-  const index = indexFromFiles(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  const index = loadIndex(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
   const shown = searchResults(model, 'Handan', index);
   assert.ok(shown.length > 0, 'Handan shows results');
   assert.ok(shown.some(([d]) => index.docs[d].type === 'note' && index.texts[d].includes('handan')), 'a note that names Handan shows');
   assert.ok(shown.length <= 40, 'at most 40 are shown');
   assert.ok(searchResults(model, 'water', index).length <= 40);
+});
+
+// ---- The shared core's ranking ----
+
+const shipped = () => {
+  const ix = JSON.parse(readFileSync(new URL('app/data/search/index.json', root)));
+  const v = readFileSync(new URL('app/data/search/vecs.bin', root));
+  return loadIndex(ix, v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+};
+
+test('shipped index: a Han-only query scores on exact matches only', () => {
+  const index = shipped();
+  const shown = searchResults(model, '道', index);
+  assert.ok(shown.length > 0, 'the word 道 is in the book');
+  assert.ok(shown.every(([d, , exact]) => exact && index.texts[d].includes('道')), 'every result holds the character');
+});
+
+test('shipped index: a query equal to a whole title ranks that doc first', () => {
+  const index = shipped();
+  const d = index.docs.findIndex((x) => x.type === 'story');
+  const title = index.docs[d].title;
+  assert.equal(searchResults(model, title, index)[0][0], d, title);
+  // Titles are folded: an accent in a title does not hide it from a plain query.
+  assert.ok(index.titles.every((t) => t === t.normalize('NFD').replace(/\p{Mn}/gu, '')), 'titles have no accents');
 });
