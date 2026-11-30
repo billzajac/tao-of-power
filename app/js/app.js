@@ -170,6 +170,7 @@ async function route() {
   shownPassage = passageNo;
   trackView(hash, routes.map(([re]) => re));
   view.focus({ preventScroll: true });
+  node.afterShow?.(); // a passage link to an item opens it now: the page is in place, so the sheet keeps focus
 }
 
 addEventListener('hashchange', route);

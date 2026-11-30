@@ -45,40 +45,41 @@ const LENS = [
  * Open one item's sheet from its address: kind 'note' | 'story' | 'art' | 'echo' | 'wing'. `n` is the passage
  * (notes, echoes, and Wing notes belong to one). An id that is not in the data opens nothing. Returns true when a sheet opened.
  */
-export async function openItem(kind, id, n) {
-  if (kind === 'note') { const { rich: p } = await getPassage(n); if (!p?.notes?.[id]) return false; openNote(id, { notes: p.notes }, { passage: n }); return true; }
-  if (kind === 'story') { const art = await getArt(); const st = art.stories?.[id]; if (!st) return false; openStory(st, {}, { links: true }); return true; }
+export async function openItem(kind, id, n, guard = () => true) {
+  if (kind === 'note') { const { rich: p } = await getPassage(n); if (!p?.notes?.[id]) return false; if (!guard()) return false; openNote(id, { notes: p.notes }, { passage: n }); return true; }
+  if (kind === 'story') { const art = await getArt(); const st = art.stories?.[id]; if (!st) return false; if (!guard()) return false; openStory(st, {}, { links: true }); return true; }
   if (kind === 'art') {
     const art = await getArt();
     const a = art.catalog?.[id];
     const used = Object.entries(art.passages || {}).flatMap(([m, l]) => l.filter((e) => e.id === id).map((e) => [Number(m), e]));
     if (!a || !used.length) return false;
-    openArt(a, used[0][1], {}, { passages: used.map(([m]) => m) });
+    if (!guard()) return false; openArt(a, used[0][1], {}, { passages: used.map(([m]) => m) });
     return true;
   }
-  if (kind === 'echo') { const ec = await getEchoes(); const e = (ec.passages?.[n] || []).find((x) => x.id === id); if (!e) return false; openEcho(e, {}, { passages: [n] }); return true; }
-  if (kind === 'wing') { const w = await getWing(); const note = w.passages?.[n]?.[id]; if (!note) return false; openWingNote(note, w.book); return true; }
+  if (kind === 'echo') { const ec = await getEchoes(); const e = (ec.passages?.[n] || []).find((x) => x.id === id); if (!e) return false; if (!guard()) return false; openEcho(e, {}, { passages: [n] }); return true; }
+  if (kind === 'wing') { const w = await getWing(); const note = w.passages?.[n]?.[id]; if (!note) return false; if (!guard()) return false; openWingNote(note, w.book); return true; }
   return false;
 }
 
 /**
- * The passage address named an item (#/p/N?n=…): once the page is on screen, open it. The address goes back to
- * #/p/N first, so closing the sheet or going Back leaves the plain passage and never opens the sheet again.
+ * The passage address named an item (#/p/N?n=…): the router calls this (node.afterShow) once the page is on screen
+ * and focused, so the sheet keeps focus. The address goes back to #/p/N (and ?d=, if there) first, so closing the sheet or going Back leaves the plain passage and never opens the sheet again.
  * Opening the sheet adds the only history entry, as every sheet does.
  */
-function openLinkedItem(n, item) {
-  setTimeout(async () => {
-    if (!location.hash.startsWith(`#/p/${n}?`)) return; // the reader moved on
-    history.replaceState(history.state, '', `#/p/${n}`);
-    try { await openItem(item.kind, item.id, n); } catch (e) { console.error(e); }
-  }, 0);
+function linkedItemOpener(n, item, drawId) {
+  const here = `#/p/${n}?`;
+  const after = drawId ? `#/p/${n}?d=${drawId}` : `#/p/${n}`; // the address once the item opens
+  return async () => {
+    if (!location.hash.startsWith(here)) return; // the reader moved on
+    history.replaceState(history.state, '', after);
+    try { await openItem(item.kind, item.id, n, () => location.hash === after); } catch (e) { console.error(e); }
+  };
 }
 
 export async function passageView(n, drawId, item = null) {
   if (!(n >= 1 && n <= 81)) return h('p', { text: 'There are 81 passages.' });
   const [{ text, rich: p }, lex, art, echoes, wing, culture] = await Promise.all([getPassage(n), getLexicon(), getArt(), getEchoes(), getWing(), getCulture()]);
   const ctx = { notes: p?.notes || {} };
-  if (item) openLinkedItem(n, item);
   const lines = linesFor(n);
   const draw = drawId ? state.journal.draws.find((d) => d.id === drawId) : null;
   const root = h('article', { class: 'passage' });
@@ -305,6 +306,7 @@ export async function passageView(n, drawId, item = null) {
   // Margin tabs: the reader's own notes beside any marked block. Tabs whose block is gone sit by the journal.
   const tabs = marginTabs(root, n, { fallback: 'sec:journal', onChange: jbox.refresh });
   tabBar.append(tabs.toggle);
+  if (item) root.afterShow = linkedItemOpener(n, item, drawId);
   return root;
 }
 
