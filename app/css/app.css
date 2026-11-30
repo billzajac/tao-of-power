@@ -150,7 +150,7 @@ p { margin: 0 0 1rem; }
 .home-head .sub { margin: .25rem 0 0; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--seal); }
 .home-head .intro { margin: .8rem 0 0; color: var(--ink-2); font-size: 1rem; }
 .home-head .intro a { color: var(--ink-3); white-space: nowrap; }
-.draw .lede { color: var(--ink-2); max-width: 22rem; margin: 1rem auto 1.75rem; font-style: italic; }
+.draw .lede { color: var(--ink-2); max-width: 22rem; margin: 1rem auto 1.75rem; }
 .stage { position: relative; margin: 1rem auto 0; max-width: 30rem; }
 .sticks { width: 100%; height: auto; overflow: visible; color: var(--ink); }
 .stick { fill: currentColor; transition: transform .7s cubic-bezier(.2,.7,.2,1), opacity .35s ease, fill .35s ease; transform-box: fill-box; }
