@@ -16,6 +16,7 @@ import { searchView } from './views/search.js';
 import { galleryView, storiesView, cultureView } from './views/library.js';
 import { setGlossary, setRareGlyphs } from './notes.js';
 import { trackView } from './track.js';
+import { passageQuery } from './passage-query.js';
 import { getGlossary, getRareGlyphs } from './data.js';
 import { initShare } from './share.js';
 
@@ -124,7 +125,7 @@ function askPersistentStorage() {
 
 const routes = [
   [/^#?\/?$/, () => drawView()],
-  [/^#\/p\/(\d{1,2})(?:\?d=([\w-]+))?$/, (m) => passageView(Number(m[1]), m[2])],
+  [/^#\/p\/(\d{1,2})(?:\?([^#]*))?$/, (m) => { const q = passageQuery(m[2]); return passageView(Number(m[1]), q.d, q.item); }],
   [/^#\/journal$/, () => journalView()],
   [/^#\/browse$/, () => browseView()],
   [/^#\/about(?:\?s=([\w-]+))?$/, (m) => aboutView(m[1])],

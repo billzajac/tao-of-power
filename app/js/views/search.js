@@ -3,9 +3,8 @@ import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
 import { MODEL, loadModel, searchResults } from '../search-core.js';
 import { makeIndexLoader } from '../search-load.js';
-import { getArt, getEchoes, getWing, getPassage } from '../data.js';
-import { openNote, openGlossary } from '../notes.js';
-import { openArt, openStory, openEcho, openWingNote } from './passage.js';
+import { openGlossary } from '../notes.js';
+import { openItem } from './passage.js';
 import { libraryLinks } from './library.js';
 import { track } from '../track.js';
 import { makeSearchCounter } from '../search-count.js';
@@ -35,18 +34,10 @@ const SUGGEST = ['letting go of control', 'fear of death', 'knowing when to stop
 
 async function openResult(d) {
   const k = d.key;
-  if (d.type === 'note') { const { rich: p } = await getPassage(k[0]); if (p?.notes?.[k[1]]) openNote(k[1], { notes: p.notes }, { passage: k[0] }); return; }
-  if (d.type === 'story') { const art = await getArt(); const st = art.stories?.[k]; if (st) openStory(st, {}, { links: true }); return; }
-  if (d.type === 'art') {
-    const art = await getArt();
-    const a = art.catalog?.[k];
-    const used = Object.entries(art.passages || {}).flatMap(([n, l]) => l.filter((e) => e.id === k).map((e) => [Number(n), e]));
-    if (a && used.length) openArt(a, used[0][1], {}, { passages: used.map(([n]) => n) });
-    return;
-  }
-  if (d.type === 'echo') { const ec = await getEchoes(); const e = (ec.passages?.[k[0]] || []).find((x) => x.id === k[1]); if (e) openEcho(e, {}, { passages: [k[0]] }); return; }
-  if (d.type === 'wing') { const w = await getWing(); const note = w.passages?.[k[0]]?.[k[1]]; if (note) openWingNote(note, w.book); return; }
-  if (d.type === 'glossary') openGlossary(k);
+  if (d.type === 'note') await openItem('note', k[1], k[0]);
+  else if (d.type === 'story' || d.type === 'art') await openItem(d.type, k);
+  else if (d.type === 'echo' || d.type === 'wing') await openItem(d.type, k[1], k[0]);
+  else if (d.type === 'glossary') openGlossary(k);
 }
 
 const opensSheet = (type) => !['passage', 'question', 'plate', 'culture'].includes(type);

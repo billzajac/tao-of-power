@@ -3,7 +3,7 @@ import { h, fill, tetragram, lineNames, fmtDate, toast, keepAboveKeyboard } from
 import { linesFor } from '../draw.js';
 import { getPassage, getLexicon, getArt, getEchoes, getWing, getCulture } from '../data.js';
 import { openSheet } from '../sheet.js';
-import { rich, openChar, hanify, linkRefs } from '../notes.js';
+import { rich, openChar, hanify, linkRefs, openNote } from '../notes.js';
 import { isHan, passageChars, segmentsFor, plainLine, wordsOf } from '../markup.js';
 import { planLine, wrapWords, wordCell } from '../words.js';
 import { state } from '../app.js';
@@ -41,10 +41,44 @@ const LENS = [
   ['practice', 'Practice'],
 ];
 
-export async function passageView(n, drawId) {
+/**
+ * Open one item's sheet from its address: kind 'note' | 'story' | 'art' | 'echo' | 'wing'. `n` is the passage
+ * (notes, echoes, and Wing notes belong to one). An id that is not in the data opens nothing. Returns true when a sheet opened.
+ */
+export async function openItem(kind, id, n) {
+  if (kind === 'note') { const { rich: p } = await getPassage(n); if (!p?.notes?.[id]) return false; openNote(id, { notes: p.notes }, { passage: n }); return true; }
+  if (kind === 'story') { const art = await getArt(); const st = art.stories?.[id]; if (!st) return false; openStory(st, {}, { links: true }); return true; }
+  if (kind === 'art') {
+    const art = await getArt();
+    const a = art.catalog?.[id];
+    const used = Object.entries(art.passages || {}).flatMap(([m, l]) => l.filter((e) => e.id === id).map((e) => [Number(m), e]));
+    if (!a || !used.length) return false;
+    openArt(a, used[0][1], {}, { passages: used.map(([m]) => m) });
+    return true;
+  }
+  if (kind === 'echo') { const ec = await getEchoes(); const e = (ec.passages?.[n] || []).find((x) => x.id === id); if (!e) return false; openEcho(e, {}, { passages: [n] }); return true; }
+  if (kind === 'wing') { const w = await getWing(); const note = w.passages?.[n]?.[id]; if (!note) return false; openWingNote(note, w.book); return true; }
+  return false;
+}
+
+/**
+ * The passage address named an item (#/p/N?n=…): once the page is on screen, open it. The address goes back to
+ * #/p/N first, so closing the sheet or going Back leaves the plain passage and never opens the sheet again.
+ * Opening the sheet adds the only history entry, as every sheet does.
+ */
+function openLinkedItem(n, item) {
+  setTimeout(async () => {
+    if (!location.hash.startsWith(`#/p/${n}?`)) return; // the reader moved on
+    history.replaceState(history.state, '', `#/p/${n}`);
+    try { await openItem(item.kind, item.id, n); } catch (e) { console.error(e); }
+  }, 0);
+}
+
+export async function passageView(n, drawId, item = null) {
   if (!(n >= 1 && n <= 81)) return h('p', { text: 'There are 81 passages.' });
   const [{ text, rich: p }, lex, art, echoes, wing, culture] = await Promise.all([getPassage(n), getLexicon(), getArt(), getEchoes(), getWing(), getCulture()]);
   const ctx = { notes: p?.notes || {} };
+  if (item) openLinkedItem(n, item);
   const lines = linesFor(n);
   const draw = drawId ? state.journal.draws.find((d) => d.id === drawId) : null;
   const root = h('article', { class: 'passage' });

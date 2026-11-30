@@ -4,6 +4,7 @@
 // Writes app/data/search/index.json and app/data/search/vecs.bin.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { LABEL } from '../app/js/search-labels.js';
+import { passageItemQuery } from '../app/js/passage-query.js';
 import { MODEL, loadModel, embed, toInt8, bytesHash } from '../app/js/search-core.js';
 
 const root = new URL('../', import.meta.url);
@@ -73,11 +74,17 @@ writeFileSync(new URL('index.json', out), JSON.stringify({
 }));
 writeFileSync(new URL('vecs.bin', out), Buffer.from(vecs.buffer));
 // Library search (library.tensor.group): same doc order as index.json.
+// A note, story, artwork, echo, or Wing note opens its own sheet over its passage (passage-query.js).
+const ITEM_ID = { note: (k) => k[1], story: (k) => k, art: (k) => k, echo: (k) => k[1], wing: (k) => k[1] };
+const passageHref = (d) => {
+  const n = d.type === 'echo' || d.type === 'wing' ? d.key[0] : d.passages[0];
+  return ITEM_ID[d.type] ? `#/p/${n}?${passageItemQuery({ kind: d.type, id: String(ITEM_ID[d.type](d.key)) })}` : `#/p/${n}`;
+};
 const BOOK = { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.tensor.group' };
 writeFileSync(new URL('library.json', out), JSON.stringify({
   v: 1, book: BOOK, vecsHash: bytesHash(vecs.buffer), labels: LABEL,
   docs: docs.map((d) => (d.passages.length
-    ? { href: `#/p/${d.passages[0]}`, context: `Passage ${d.passages[0]} · ${titles[d.passages[0]]}` }
+    ? { href: passageHref(d), context: `Passage ${d.passages[0]} · ${titles[d.passages[0]]}` }
     : { href: `#/search?q=${encodeURIComponent(d.title)}`, context: '' })),
 }));
 writeFileSync(new URL('excerpts.json', out), JSON.stringify({ v: 1, vecsHash: bytesHash(vecs.buffer), excerpts: docs.map((d) => d.excerpt) }));
