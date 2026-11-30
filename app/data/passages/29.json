@@ -112,7 +112,7 @@
     "wb-follow": {
       "kind": "wangbi",
       "title": "Wang Bi: follow, do not make",
-      "body": "Wang Bi’s comment on the central lines gives the positive side of the warning: 萬物以自然為性，故可因而不可為也。 “The ten thousand things have what is so of itself as their nature. So they can be followed and cannot be made.” His key word is 因, to go by, to rely on, to take one’s lead from. The Shuowen glosses it 就也, “to go to, to settle on”. A farmer does not make the wheat grow. He goes by its nature and by the season, and the work is hard. So 因 is not passivity. It is the kind of doing that starts from what is there. On the sage Wang Bi adds: 除其所以迷，去其所以惑, “he clears away what makes them lose the road and removes what confuses them”. The sage’s whole programme, in this reading, is removal.",
+      "body": "Wang Bi’s comment on the central lines gives the positive side of the warning: 萬物以自然為性，故可因而不可為也。 “The nature of the ten thousand things is to be so of themselves. So they can be followed and cannot be made.” His key word is 因, to go by, to rely on, to take one’s lead from. The Shuowen glosses it 就也, “to go to, to settle on”. A farmer does not make the wheat grow. He goes by its nature and by the season, and the work is hard. So 因 is not passivity. It is the kind of doing that starts from what is there. On the sage Wang Bi adds: 除其所以迷，去其所以惑, “he clears away what makes them lose the road and removes what confuses them”. The sage’s whole programme, in this reading, is removal.",
       "src": [
         "Wang Bi commentary on Laozi 29",
         "Shuowen Jiezi, 囗部: 因，就也。从囗、大。"
@@ -130,7 +130,7 @@
     "huo": {
       "kind": "gap",
       "title": "或…或: some, or sometimes?",
-      "body": "Eight times the middle stanza says 或. The word means “some” and “at times”, so the four lines can be read across space or across time. Across space: among creatures, some lead and some follow, some are strong and some are 羸 (the character has a sheep in it; the Shuowen says 瘦也, “lean”). The world is mixed, and a ruler who wants all of it one way must break half of it. Across time: the one who goes ahead now will follow later; what is strong will be thin. Then no state lasts, and the attempt to fix one is lost at the start. Wang Bi takes the second: 逆順反覆, “things go with and against, turn and turn back”. [[Legge|legge]] makes it a rhyme about fortune. The Chinese gives no ranking in either case. It does not say that to lead is better than to follow.",
+      "body": "Eight times the middle stanza says 或. The word means “some” and “at times”, so the four lines can be read across space or across time. Across space: among creatures, some lead and some follow, some are strong and some are 羸 (the character has a sheep in it; the Shuowen says 瘦也, “lean”). The world is mixed, and a ruler who wants all of it one way must break half of it. Across time: the one who goes ahead now will follow later; what is strong will be thin. Then no condition lasts, and the attempt to hold one in place fails from the start. Wang Bi takes the second: 逆順反覆, “things go with and against, turn and turn back”. [[Legge|legge]] makes it a rhyme about fortune. The Chinese gives no ranking in either case. It does not say that to lead is better than to follow.",
       "src": [
         "Shuowen Jiezi, 羊部: 羸，瘦也。",
         "Wang Bi commentary on Laozi 29"
@@ -149,7 +149,7 @@
     "cuo-hui": {
       "kind": "variant",
       "title": "Break and fall, or build and fall?",
-      "body": "The first three pairs are opposites: ahead and behind, warm and cold, strong and thin. The fourth pair in our text is not. 挫 is to snap or crush (the Shuowen: 摧也), and 隳 is to collapse; both are ruin. Something has slipped. The Heshang Gong text reads 或載或隳, “some ride, some fall”, which restores the contrast. Mawangdui silk text B is reported to have a third version, 或培或橢, where the second character is taken as 墮: “some are banked up, some tumble down”. 培 is to heap earth at the foot of a wall or a plant. That gives the clearest pair of all, and it is a builder’s pair: walls go up, walls come down. Our rendering keeps the received words. The older picture seems to be an earthwork under repair.",
+      "body": "The first three pairs are opposites: ahead and behind, warm and cold, strong and thin. The fourth pair in our text is not. 挫 is to snap or crush (the Shuowen: 摧也), and 隳 is to collapse; both are ruin. Something has slipped. The Heshang Gong text reads 或載或隳, “some ride, some fall”, which restores the contrast. Mawangdui silk text B is reported to have a third version, 或培或橢, where 橢 is taken as 墮: “some are banked up, some tumble down”. 培 is to heap earth at the foot of a wall or a plant. That gives the clearest pair of all, and it is a builder’s pair: walls go up, walls come down. Our rendering keeps the received words. The older picture seems to be an earthwork under repair.",
       "src": [
         "Shuowen Jiezi, 手部: 挫，摧也。从手𡋲聲。",
         "Heshang Gong text of Laozi 29",
@@ -208,7 +208,7 @@
   "questions": [
     {
       "id": "cannot-work-on",
-      "claim": "The world is a sacred vessel, and whoever tries to remake it ruins it.",
+      "claim": "The world is a spirit vessel, and whoever tries to remake it ruins it.",
       "prompts": [
         "Do you agree? Think of something that you or others tried to fix and made worse. Then think of one that got better.",
         "Where does your urge to fix things come from, or your urge to leave them alone? Whose voice is in it?",

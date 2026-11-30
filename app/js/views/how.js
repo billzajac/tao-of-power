@@ -260,7 +260,7 @@ export function howSection({ standalone = false } = {}) {
     h('div', { class: 'frame how-box' }, builder, stage, caption, result,
       h('div', { class: 'row how-controls' }, playBtn, nextBtn, newBtn)),
     h('h3', { text: 'The 81 figures' }),
-    h('p', { text: 'Three kinds of line in four places make 3 × 3 × 3 × 3 = 81 figures — every possible combination, one per passage. To find a figure, take its top two lines to choose the column and its bottom two lines to choose the row. The order follows the Taixuan jing (太玄經), Yang Xiong’s book of 81 figures from about 2 BCE: the bottom line changes fastest, so numbers count down each column. Tap any figure to open its passage.' }),
+    h('p', { text: 'Three kinds of line in four places make 3 × 3 × 3 × 3 = 81 figures — every possible combination, one per passage. To find a figure, take its top two lines to choose the column and its bottom two lines to choose the row. The order follows the Taixuan jing (太玄經), Yang Xiong’s book of 81 figures from about 2 BCE: the bottom line changes fastest, so the numbers run down each column. Tap any figure to open its passage.' }),
     figureTable(),
     h('p', { text: 'Chance, fairly: the app splits the sticks with your device’s cryptographic random generator. The method itself is not perfectly even, and the app keeps that: a line with one break has an 11 in 31 chance, and a solid line and a line with two breaks each have a 10 in 31 chance.' }),
   );

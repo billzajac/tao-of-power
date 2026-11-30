@@ -17,7 +17,7 @@
   "wangbi": {
     "term": "Wang Bi", "zh": "王弼", "aliases": ["Wang Bi"],
     "short": "A brilliant young philosopher (226–249 CE) whose edition and commentary of the Laozi became the standard text.",
-    "body": "Wang Bi died at twenty-three and left two of the most influential commentaries in Chinese history, on the Laozi and on the Yijing. His Laozi text is the “received text” most translations use, including this one. His comments read the book as philosophy of 無 (non-being, the not-there) as the root of 有 (being, the there). This page shows his Chinese comments under each passage, and the notes translate key lines freshly."
+    "body": "Wang Bi died at twenty-three and left two of the most influential commentaries in Chinese history, on the Laozi and on the Yijing. His Laozi text is the “received text” most translations use, including this one. His comments read the book as a philosophy in which 無 (non-being, the not-there) is the root of 有 (being, the there). This page shows his Chinese comments under each passage, and the notes translate key lines freshly."
   },
   "heshanggong": {
     "term": "Heshang Gong", "zh": "河上公", "aliases": ["Heshang Gong"],
@@ -27,7 +27,7 @@
   "mawangdui": {
     "term": "Mawangdui silk texts", "zh": "馬王堆帛書", "aliases": ["Mawangdui silk texts", "Mawangdui silk", "Mawangdui", "silk A", "silk B", "silk texts", "silk text"],
     "short": "Two manuscripts of the Laozi on silk, buried in 168 BCE and found in 1973 at Mawangdui, Changsha.",
-    "body": "In 1973 archaeologists opened a Han-dynasty tomb at Mawangdui (“King Ma's Mound”) near Changsha. Among the books inside were two copies of the Laozi written on silk, called A (甲) and B (乙). They are some four hundred years older than Wang Bi's text. Both put the 德 (de) half first, and they differ in hundreds of small ways — a particle, a different character, a missing phrase. Copy A avoids no imperial names; copy B avoids 邦 (the founding emperor's name), which helps date them. Gaps in the damaged silk are shown as □."
+    "body": "In 1973 archaeologists opened a Han-dynasty tomb at Mawangdui (“King Ma's Mound”) near Changsha. Among the books inside were two copies of the Laozi written on silk, called A (甲) and B (乙). They are some four hundred years older than Wang Bi's text. Both put the 德 (de) half first. They differ from Wang Bi's text in hundreds of small ways: a particle changes, a character differs, a phrase is missing. Copy A is reported to write 邦 for “state” where copy B writes 國. 邦 was also the personal name of Liu Bang, the first Han emperor, and Han scribes often avoided writing an emperor's personal name. This difference, with the handwriting, suggests that A is the older copy. Gaps in the damaged silk are shown as □."
   },
   "guodian": {
     "term": "Guodian bamboo slips", "zh": "郭店楚簡", "aliases": ["Guodian bamboo slips", "Guodian slips", "Guodian"],

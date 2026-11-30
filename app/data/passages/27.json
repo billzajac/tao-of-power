@@ -124,7 +124,7 @@
     "guan-jian": {
       "kind": "etymology",
       "title": "關 and 楗: the bar and the pin",
-      "body": "A Chinese gate was locked from inside with wood. The Shuowen defines 關 as 以木橫持門戶也, “a timber set across to hold the door leaves”, and 楗 as 限門也, the piece that stops the door. For 閉, “to shut”, it explains the small shape inside the gate as 所以歫門也, “that which blocks the door”. The silk copies are reported to say 不可啟 where ours says 不可開: 啟 was the personal name of Emperor Jing of Han (ruled 157–141 BCE), and later copyists could not write it. The word 關 grew: from a door bar to a fortified pass on a frontier, where a state shut out its neighbours. Legend places the birth of this book at such a pass. Sima Qian tells that the keeper of the pass asked the old man who was leaving the country to write down his teaching first. A book about doors that need no bar was, in the story, written at a barred gate.",
+      "body": "A Chinese gate was locked from inside with wood. The Shuowen defines 關 as 以木橫持門戶也, “a timber set across to hold the door leaves”, and 楗 as 限門也, the piece that stops the door. For 閉, “to shut”, it explains the small shape inside the gate as 所以歫門也, “that which blocks the door”. The silk copies are reported to say 不可啟 where ours says 不可開: 啟 was the personal name of Emperor Jing of Han (ruled 157–141 BCE). An emperor’s personal name could not be written, so later copyists put 開 in its place. The word 關 grew: from a door bar to a fortified pass on a frontier, where a state shut out its neighbours. Legend places the birth of this book at such a pass. Sima Qian tells that the keeper of the pass asked the old man who was leaving the country to write down his teaching first. A book about doors that need no bar was, in the story, written at a barred gate.",
       "src": [
         "Shuowen Jiezi, 門部: 關，以木橫持門戶也。 閉，闔門也。从門；才，所以歫門也。",
         "Shuowen Jiezi, 木部: 楗，限門也。从木建聲。",
@@ -153,7 +153,7 @@
     "shengren": {
       "kind": "gap",
       "title": "The sage as a craftsman",
-      "body": "聖人 is “the sage”, and the English word misleads. This is not a saint, who is holy, and not only a wise man, who knows much. The Shuowen glosses 聖 as 通也, “open, getting through”, and the character has an ear in it. In this passage the sage comes after five craftsmen, joined by 是以, “and so”: the sage is the sixth craftsman, and the material is people and things. Note also 常, “always”. The Mawangdui copies are reported to write 恆, the older word that a Han taboo later removed (see passage 1). The sage’s skill is steady, like a trade that someone has practised for a lifetime. The text does not say that the sage loves everyone. It says that the sage is good at something. Does that seem a lower claim to you, or a higher one?",
+      "body": "聖人 is “the sage”, and the English word misleads. This is not a saint, who is holy, and not only a wise man, who knows much. The Shuowen glosses 聖 as 通也, “open, getting through”, and the character has an ear in it. In this passage the sage comes after five craftsmen, joined by 是以, “and so”: the sage is the sixth craftsman, and the material is people and things. Note also 常, “always”. The Mawangdui copies are reported to write 恆, the older word, which later copies replaced because it was the personal name of a Han emperor (see passage 1). The sage’s skill is steady, like a trade that someone has practised for a lifetime. The text does not say that the sage loves everyone. It says that the sage is good at something. Does that seem a lower claim to you, or a higher one?",
       "src": [
         "Shuowen Jiezi, 耳部: 聖，通也。从耳呈聲。",
         "Mawangdui Laozi, silk texts A and B (as reported)"
@@ -181,7 +181,7 @@
     "wb-qi": {
       "kind": "wangbi",
       "title": "Wang Bi: who makes the rejects?",
-      "body": "Wang Bi asks how anyone comes to be discarded, and his answer is institutional: 聖人不立形名以檢於物，不造進向以殊棄不肖。 “The sage does not set up forms and names to check things against, and does not create goals to advance toward, by which the unworthy are singled out and discarded.” In his view the reject is produced by the standard. Set up a title and a test, and at once some people are those who failed it. He then quotes passage 3: do not exalt the worthy, and the people do not contend. This is a direct answer to the Legalist method of his text’s own time, 形名, “forms and names”, in which each officer was measured against his title. The sage in this reading does not rescue people one by one from the heap. The sage does not build the heap.",
+      "body": "Wang Bi asks how anyone comes to be discarded, and his answer is institutional: 聖人不立形名以檢於物，不造進向以殊棄不肖。 “The sage does not set up forms and names to check things against, and does not create goals to advance toward, by which the unworthy are singled out and discarded.” In his view the reject is produced by the standard. Set up a title and a test, and at once some people are those who failed it. He then quotes passage 3: do not exalt the worthy, and the people do not contend. This is a direct answer to the Legalist method of the Laozi’s own age, 形名, “forms and names”, in which each officer was measured against his title. The sage in this reading does not rescue people one by one from the heap. The sage does not build the heap.",
       "src": [
         "Wang Bi commentary on Laozi 27"
       ]

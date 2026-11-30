@@ -46,7 +46,7 @@ export async function aboutView(section) {
   scrollToSection(section); // runs after route() attaches the page
   return linkRefsIn(h('section', { class: 'about' },
     h('h1', { text: 'About' }),
-    h('p', { class: 'lead', text: 'This is an interactive tool for exploring the Tao Te Ching. It offers a way to meet the text one passage at a time: by chance, slowly, with room to write. Below: where the text came from, who has used it and why, and how you might use it, and this tool, today.' }),
+    h('p', { class: 'lead', text: 'This is an interactive tool for exploring the Tao Te Ching. It offers a way to meet the text one passage at a time: by chance, slowly, with room to write. Below: where the text came from, who has used it and why, and how you might use it and this tool today.' }),
     libraryLinks(),
 
     history(map),
@@ -104,7 +104,7 @@ function libraryLinks() {
     h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Tensor Group Library'),
       ': old texts, read slowly. Each book has its own website, built the same way. You read the original text beside a new English translation. Tap an underlined phrase for a note on the Chinese. Nothing to install, and no account is needed.'),
     h('p', {}, 'The ', out('https://yijing.tensor.group/', 'Yi Jing'), ', the Book of Changes, is open beside this one. Meditations by Marcus Aurelius comes next. ',
-      out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the books were written as they are: a map, the powers of each age, the characters from oracle bone to brush, the readers, works paired with the passages, and the art.'));
+      out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the books were written as they are. It has a map, the powers of each age, the characters from oracle bone to brush, the readers, works paired with the passages, and the art.'));
 }
 const NAME = [['道', 'dào', 'way'], ['德', 'dé', 'power, virtue'], ['經', 'jīng', 'warp; classic']];
 /** Move "More" buttons out of each paragraph into a row of their own below it. */
@@ -157,7 +157,7 @@ function history(map) {
     map ? mapSection(map) : null,
 
     h('h3', { text: 'What the tombs showed' }),
-    para('Three finds changed what we know. The two known tombs are the square marks on the map above.'),
+    para('Three finds changed what we know. The two tombs we know of are the square marks on the map above.'),
     para('In 1973, at Mawangdui in Hunan, archaeologists opened a tomb sealed in 168 BCE. It held two copies of the Laozi on silk. Both are nearly complete. Both put the De part first and the Dao part second.'),
     para('In 1993, at Guodian in Hubei, a tomb from about 300 BCE gave up bundles of bamboo strips. They hold about two-fifths of the text, in a different order, alongside other writings. The Guodian strips show that much of the material existed by the late 4th century BCE, but perhaps not yet as one fixed book. A third early copy, on bamboo, was given to Peking University in 2009. It came through the antiquities market, so no one knows which tomb it came from. If it is genuine, it dates to the Han dynasty; some scholars doubt it.'),
     figure('bamboo-slips', 'Bamboo slips from a Chu tomb of the same age as Guodian. Texts were written in a column down each strip, and the strips were tied into a roll.'),

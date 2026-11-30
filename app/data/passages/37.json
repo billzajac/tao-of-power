@@ -80,7 +80,7 @@
     "houwang": {
       "kind": "geopolitics",
       "title": "侯王: when every lord became a king",
-      "body": "侯 was a rank of the Zhou order, a lord who held a state from the king; the word’s first meaning is an archery target, and the lords shot at one in the royal rite. 王 was the one king, the Son of Heaven. The Shuowen defines it as 天下所歸往也, “the one to whom all under heaven goes home”, and quotes a Han explanation of the character: 三者，天、地、人也，而參通之者，王也, three lines for heaven, earth, and humankind, and the one who joins them is the king; many modern scholars see an axe blade, the tool of punishment. In the Warring States the difference between the two ranks collapsed. In 344 BCE the lord of Wei took the royal title; in 334 Wei and Qi recognized each other as kings; in 323 five states, Wei, Han, Zhao, Yan, and Zhongshan, recognized one another as kings. The phrase 侯王, “lords-and-kings”, belongs to this time: it addresses each man who has a state and an army. It occurs in passages 32, 37, and 39, and always with advice to hold still.",
+      "body": "侯 was a rank of the Zhou order, a lord who held a state from the king; the word’s first meaning is an archery target, and the lords shot at one in the royal rite. 王 was the one king, the Son of Heaven. The Shuowen defines it as 天下所歸往也, “the one to whom all under heaven goes home”, and quotes a Han explanation of the character: 三者，天、地、人也，而參通之者，王也, three lines for heaven, earth, and humankind, and the one who joins them is the king; many modern scholars see an axe blade in the early forms, the tool of punishment. In the Warring States the difference between the two ranks collapsed. In 344 BCE the lord of Wei took the royal title; in 334 Wei and Qi recognized each other as kings; in 323 five states, Wei, Han, Zhao, Yan, and Zhongshan, recognized one another as kings. The phrase 侯王, “lords-and-kings”, belongs to this time: it addresses each man who has a state and an army. It occurs in passages 32, 37, and 39, and always with advice to hold still.",
       "src": [
         "Shuowen Jiezi, 王部: 王，天下所歸往也。董仲舒曰：「古之造文者，三畫而連其中謂之王。三者，天、地、人也，而參通之者，王也。」",
         "Shuowen Jiezi, 矢部: 矦，春饗所䠶矦也。",
@@ -144,7 +144,7 @@
     "jing": {
       "kind": "etymology",
       "title": "靜: stillness, with “contend” inside",
-      "body": "靜 is “still, quiet”. Look at its right side: 爭, “to contend, to fight over”, the thing that the Laozi most often says not to do. The Shuowen says that 爭 is only the sound of the character and 青, the color of living plants and of clear sky, gives the sense; it defines 靜 as 審也, “to see exactly”. So the dictionary’s stillness is first a clearness, like water that lets you see the bottom when it stops moving. Passage 15 asks: who can make the muddy water clear by stillness? Passage 16 names the return to the root 靜. Passage 45: 清靜為天下正, “clear and still is the standard of the world”. The grammar here is 不欲以靜: not-wanting, and by that, still. Stillness is not made by an effort. It is that which remains when wanting stops. The struggle stays in the written character, held in place by the clear color beside it.",
+      "body": "靜 is “still, quiet”. Look at its right side: 爭, “to contend, to fight over”, the thing that the Laozi most often says not to do. The Shuowen says that 爭 is only the sound of the character and 青, the color of living plants and of clear sky, gives the sense; it defines 靜 as 審也, “to see exactly”. So the dictionary’s stillness is first a clearness, like water that lets you see the bottom when it stops moving. Passage 15 asks: who can make the muddy water clear by stillness? Passage 16 gives the name 靜 to the return to the root. Passage 45: 清靜為天下正, “clear and still is the standard of the world”. The grammar here is 不欲以靜: not-wanting, and by that, still. Stillness is not made by an effort. It is that which remains when wanting stops. The struggle stays in the written character, held in place by the clear color beside it.",
       "src": [
         "Shuowen Jiezi, 青部: 靜，審也。从青爭聲。"
       ]
@@ -219,7 +219,7 @@
   "questions": [
     {
       "id": "settles-of-itself",
-      "claim": "Left without interference, things change and settle of themselves; stillness does more than control.",
+      "claim": "Left without interference, things change and settle of themselves; stillness does more than control does.",
       "prompts": [
         "Is this true in your experience? Name one thing that settled when you left it, and one that did not.",
         "When you step in to manage a thing, what do you fear will happen if you do not? Whose voice taught you that fear?",
