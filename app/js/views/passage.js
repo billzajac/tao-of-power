@@ -391,24 +391,31 @@ export async function passageView(n, drawId, item = null) {
   // Margin tabs: the reader's own notes beside any marked block. Tabs whose block is gone sit by the journal.
   // The same notes are listed at the end of the page, with the journal entries: two chips show one list at a time,
   // so the end of the page stays short. A tap on a note goes up to it, open, beside its block.
-  const mlist = h('ul', { class: 'mlist-items', hidden: true });
+  const mlist = h('ul', { class: 'mlist-items', 'aria-label': 'Margin notes', hidden: true });
   const endChips = h('div', { class: 'filters end-tabs', role: 'group', 'aria-label': 'Show', hidden: true });
+  // Built once, so a focused chip keeps focus when the counts change.
+  const endChip = (k) => h('button', { type: 'button', class: 'chip', onclick: () => { shown = k; setEndTab(k); drawEnd(); } });
+  const chipOf = { journal: endChip('journal'), margin: endChip('margin') };
+  fill(endChips, chipOf.journal, chipOf.margin);
   jbox.list.before(endChips);
   jbox.list.after(mlist);
   const tabs = marginTabs(root, n, { fallback: 'sec:journal', onChange: () => { jbox.refresh(); drawMarginList(); } });
   let shown = getEndTab();
   function drawEnd() {
-    const entries = state.journal.entries.filter((e) => e.passage === n && !e.at).length;
-    const notes = state.journal.entries.filter((e) => e.passage === n && e.at).length;
+    // The rows each list shows (an open edit keeps its list as it was): the chips say what a tap shows.
+    const entries = jbox.list.querySelectorAll('li.entry').length;
+    const notes = mlist.children.length;
     endChips.hidden = !notes;
     const which = !notes ? 'journal' : shown === 'margin' || !entries ? 'margin' : 'journal';
     jbox.list.hidden = which !== 'journal';
     mlist.hidden = which !== 'margin';
     if (!notes) return;
-    fill(endChips, ...[['journal', `Entries (${entries})`], ['margin', `Margin notes (${notes})`]].map(([k, label]) => h('button', {
-      type: 'button', class: 'chip', 'aria-pressed': String(which === k), text: label,
-      onclick: () => { shown = k; setEndTab(k); drawEnd(); },
-    })));
+    for (const [k, label, count] of [['journal', 'Entries', entries], ['margin', 'Margin notes', notes]]) {
+      const b = chipOf[k];
+      b.textContent = `${label} (${count})`;
+      b.setAttribute('aria-pressed', String(which === k));
+      b.disabled = !count; // nothing to show
+    }
   }
   function drawMarginList() {
     const all = state.journal.entries.filter((e) => e.passage === n && e.at);
@@ -423,6 +430,7 @@ export async function passageView(n, drawId, item = null) {
     drawEnd();
   }
   jbox.afterRefresh(drawEnd);
+  jbox.onSaved(() => { shown = 'journal'; }); // not kept: the next visit opens on the reader's choice
   drawMarginList();
   tabBar.append(tabs.toggle);
   if (item) root.afterShow = linkedItemOpener(n, item, drawId);
@@ -724,7 +732,7 @@ function journalBox(n, draw) {
   ta.addEventListener('input', () => writer.schedule());
   const list = h('div');
   // Built again after a save, but never over an open entry edit with typed text (that edit has no draft).
-  let after = null; // the page's end tabs count the entries again
+  let after = null, saved = null; // the page's end tabs: count the entries again; show the entries after a save
   const refresh = () => { if (!typedText(list)) list.replaceChildren(entryList(state.journal.entries.filter((e) => e.passage === n && !e.at).sort(byNewest), { showPassage: false, onChange: refresh })); after?.(); };
   // During a removal in another tab the save waits (store.js): the text and its draft stay until it is saved.
   // Then each is cleared only if it still holds what was saved (the reader may have typed on).
@@ -742,6 +750,7 @@ function journalBox(n, draw) {
       qWriter.clearIf(qText(asked));
       if (q === asked) { q = null; showQ(); }
       toast('Saved.');
+      saved?.(); // the end of the page shows the entries, so the new one is seen
       refresh();
     });
   };
@@ -757,6 +766,7 @@ function journalBox(n, draw) {
   el.refresh = refresh;
   el.list = list;
   el.afterRefresh = (f) => { after = f; };
+  el.onSaved = (f) => { saved = f; };
   el.ask = (next) => {
     q = { id: next.id, claim: next.claim };
     qWriter.schedule();

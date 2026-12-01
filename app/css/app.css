@@ -796,6 +796,8 @@ a.ref.ext { overflow-wrap: anywhere; }
 /* A crumb sits in a bar that clips outside it: its ring is drawn inside. */
 .sheet .crumb.trail-blink { animation-name: trail-blink-in; }
 @keyframes trail-blink-in { 18%, 70% { box-shadow: inset 0 0 0 2px var(--seal); color: var(--seal); } }
+.sheet .crumb.trail-mark { box-shadow: inset 0 0 0 2px var(--seal); }
+@media (forced-colors: active) { .sheet .crumb.trail-blink, .sheet .crumb.trail-mark { outline-offset: -2px; } }
 .sheet { overflow-x: clip; } /* the slide stays inside the sheet on wide screens */
 .sheet .slide-from-right { animation: slide-from-right .22s ease-out; }
 .sheet .slide-from-left { animation: slide-from-left .22s ease-out; }

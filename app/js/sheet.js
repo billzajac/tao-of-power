@@ -123,7 +123,7 @@ export function dragMode({ dx, dy, sideOk, inSide, fromBody, scrollTop }) {
 // A pull that starts in the scrolled body only counts when the body is at its top,
 // so reading still scrolls normally.
 function enableDrag() {
-  let x0 = null, y0 = null, t0 = 0, dx = 0, dy = 0, mode = null, fromBody = false, sideOk = false, inSide = false;
+  let x0 = null, y0 = null, t0 = 0, dx = 0, dy = 0, mode = null, fromBody = false, sideOk = false, inSide = false, top0 = 0;
   // Clear the gesture and any half-moved position, so the sheet is never stuck.
   const reset = () => {
     x0 = y0 = null; dx = dy = 0; mode = null;
@@ -135,6 +135,7 @@ function enableDrag() {
     if (!stack.length || e.touches.length !== 1) { reset(); return; } // closing, or a second finger
     const t = e.touches[0];
     fromBody = bodyEl.contains(e.target);
+    top0 = bodyEl.scrollTop; // a pull counts only when the body was at its top when the touch began
     // The left screen edge belongs to the browser's own back gesture.
     inSide = inSideScroller(e.target);
     sideOk = t.clientX > 24 && !inSide;
@@ -145,7 +146,7 @@ function enableDrag() {
     dx = e.touches[0].clientX - x0;
     dy = e.touches[0].clientY - y0;
     if (!mode) {
-      const m = dragMode({ dx, dy, sideOk, inSide, fromBody, scrollTop: bodyEl.scrollTop });
+      const m = dragMode({ dx, dy, sideOk, inSide, fromBody, scrollTop: top0 });
       if (m === 'drop') { reset(); return; }
       if (m === 'claim' && e.cancelable) e.preventDefault();
       if (m === 'claim' || m === 'wait') return;

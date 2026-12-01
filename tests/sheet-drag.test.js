@@ -1,4 +1,4 @@
-// The sheet's drag decision (core/sheet.js dragMode): swipe back, pull to close, or leave the move to the page.
+// The sheet's drag decision (sheet.js dragMode): swipe back, pull to close, or leave the move to the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dragMode } from '../app/js/sheet.js';
