@@ -3,8 +3,8 @@
 // question such as "how can I get my talent noticed?" to the chapter that answers it. This module encodes the
 // question with a small transformer, scores every doc of the book against vectors made at build time with the
 // same code (scripts/core/deep-index.mjs), and ranks chapters: the mean of each chapter's 3 best docs, less the
-// chapter's hub score (chapterHubs: how high that chapter scores for any text of the book; some chapters scored
-// high for every question and pushed the right one down).
+// chapter's hub score (chapterHubs: how much higher than the book's other chapters that chapter scores for any
+// text of the book; some chapters scored high for every question and pushed the right one down).
 // It is the shipped form of the Library experiment eval/experiments/chapter-ranking (rank.py, abstention.py).
 // No imports and no DOM: the same file runs in the browser, in Node at build time, and in the other sites built
 // from this template (byte-identical copies; their copy tests compare it). The caller passes the tokenizer of search.js.
@@ -19,6 +19,8 @@ export const MAX_IDS = 160;
 export const CHAPTER_DOCS = 3;
 /** The hub version: deep.json names it (hubDocs); a hub made with another CHAPTER_DOCS is not used. */
 export const HUB_DOCS = CHAPTER_DOCS;
+/** A hub is centred when its mean over the chapters with docs is within this of 0 (rounding to 6 places). */
+export const HUB_CENTRED = 1e-5;
 /** At most this many chapters show. */
 export const DEEP_LIMIT = 40;
 /** Under the Library's "All", each book keeps up to this many chapters. */
@@ -150,7 +152,7 @@ export function chapterRank(qv, deep, { filter, hub = deep.hub } = {}) {
  * every doc with a chapter acts as a query, and each other chapter gets its chapter score for it (the mean of its
  * CHAPTER_DOCS best docs); a chapter's hub is the mean over the docs of all the other chapters. A chapter that
  * is close to everything (a theme the whole book keeps coming back to) has a high hub. Returns an array indexed by chapter
- * (hub[0] = 0; a chapter number with no docs is 0), rounded to 6 places. O(docs^2): seconds in Node, never in
+ * (hub[0] = 0; a chapter number with no docs is 0), centred (see below), rounded to 6 places. O(docs^2): seconds in Node, never in
  * the browser. Chosen from lambda 0.5 / 1 / 1.5 on the Library eval (docs/search-eval.md in ../library).
  */
 export function chapterHubs({ vecs, units }) {
@@ -188,12 +190,17 @@ export function chapterHubs({ vecs, units }) {
       cnt[u]++;
     }
   }
-  return Array.from(sum, (s, u) => (cnt[u] ? Math.round((s / cnt[u]) * 1e6) / 1e6 : 0));
+  // Centred: less the mean over the chapters with docs. In a book the order is the same; in the Library's "All"
+  // each book keeps its mean score, so the hub moves no book down against another (docs/search-eval.md).
+  let mean = 0, withDocs = 0;
+  for (let u = 1; u <= max; u++) if (cnt[u]) { mean += sum[u] / cnt[u]; withDocs++; }
+  mean /= withDocs || 1;
+  return Array.from(sum, (s, u) => (cnt[u] ? Math.round((s / cnt[u] - mean) * 1e6) / 1e6 : 0));
 }
 
 /**
  * The hub of deep.json when it is whole: made with this HUB_DOCS, one finite number for each chapter of units
- * (index 0 included). Else null: the book ranks with no hub, as before hubs. A partial hub is never used: one
+ * (index 0 included), with a mean of 0 over the chapters of units (within HUB_CENTRED). Else null: the book ranks with no hub, as before hubs. A partial hub is never used: one
  * missing chapter (taken as 0) would put that chapter first for every question.
  */
 export function validHub(dj, units) {
@@ -201,6 +208,9 @@ export function validHub(dj, units) {
   if (hubDocs !== HUB_DOCS || !Array.isArray(hub)) return null;
   const max = Math.max(0, ...units);
   if (hub.length !== max + 1 || !hub.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
+  // Centred (chapterHubs): a hub from before centring would move this book down against the others in "All".
+  const has = [...new Set(units)].filter((u) => u > 0);
+  if (Math.abs(has.reduce((t, u) => t + hub[u], 0) / (has.length || 1)) > HUB_CENTRED) return null;
   return hub;
 }
 
