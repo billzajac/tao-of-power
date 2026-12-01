@@ -150,7 +150,7 @@ export async function searchView(initial = '') {
     const mine = ++runs;
     if (!input.isConnected || !location.hash.startsWith('#/search')) return; // the user has left Search
     const q = input.value.trim();
-    history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
+    history.replaceState(history.state, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search'); // keeps the trail (trail.js)
     suggest.hidden = !!q;
     clearBtn.hidden = !input.value;
     const scroll = reveal;

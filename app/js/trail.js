@@ -1,0 +1,243 @@
+// Trail: keep the reader's place. A tapped link, note, or character blinks; a drawer or page that the tap opens
+// shows a moment later; Back or Close brings the reader to the same place, and the tapped thing blinks again.
+// This file is the same, byte for byte, in each reading app and in the Library site (a drift test in each
+// sibling repo checks it). It imports nothing and names no text. The sheet and the router call it.
+
+/** What blinks on a tap and is found again on a return. */
+export const TARGETS = 'a[href], button.mark, button.han, [data-trail]';
+const WAIT = 160; // ms between the tap and what it opens
+const BLINK_MS = 800;
+
+let cfg = { view: '#view', bar: '.bar', sheetOrigin: () => null };
+/** view: the page root selector. bar: the sticky top bar selector. sheetOrigin: () => { el, rec } | null. */
+export function configureTrail(c) { cfg = { ...cfg, ...c }; }
+
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** Milliseconds left of the wait after a tap at `at`. None for a keyboard activation or reduced motion. Pure. */
+export function waitLeft(at, kb = false, t = now(), reduced = reducedMotion()) {
+  if (at == null || kb || reduced) return 0;
+  return Math.max(0, Math.min(WAIT, WAIT - (t - at)));
+}
+
+/**
+ * The trail a history move brought back, kept for the route that the move starts. pop(state, hash) on each
+ * popstate; take(hash, real) at the start of each route: the trail, only for a real hashchange (not one that code
+ * dispatched) to the page the move landed on. A sheet's own history steps never reach a route. Pure.
+ */
+export function makeReturns() {
+  let pending = null;
+  return {
+    pop(state, hash) { if (state?.trail) pending = { trail: state.trail, hash }; },
+    take(hash, real) { const p = pending; pending = null; return real && p && p.hash === hash ? p.trail : null; },
+  };
+}
+
+// ---- Blink -------------------------------------------------------------------------------------------------------
+
+const timers = new WeakMap();
+/** Blink el (a CSS animation; a static mark under reduced motion). */
+export function blink(el) {
+  if (!el?.classList) return;
+  const cls = reducedMotion() ? 'trail-mark' : 'trail-blink';
+  el.classList.remove('trail-blink', 'trail-mark');
+  void el.offsetWidth; // restart the animation
+  el.classList.add(cls);
+  clearTimeout(timers.get(el));
+  timers.set(el, setTimeout(() => el.classList.remove(cls), BLINK_MS));
+}
+
+/** Focus el without scrolling, when it can take focus. */
+export function focusQuiet(el) {
+  if (el?.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true });
+}
+
+// ---- Records: find a tapped element again after its container is built again -------------------------------------
+
+const label = (x) => (x?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const hrefOf = (x) => x?.getAttribute?.('href') ?? null;
+const targets = (root) => [...root.querySelectorAll(TARGETS)].filter((x) => !x.matches?.('[data-nav]'));
+const shown = (x) => !x.getClientRects || x.getClientRects().length > 0;
+
+/** The element's top on screen, inside `scroller` (window or an element). */
+function topIn(el, scroller) {
+  const r = el.getBoundingClientRect?.();
+  if (!r) return null;
+  if (!scroller || scroller === globalThis.window) return r.top;
+  return r.top - scroller.getBoundingClientRect().top;
+}
+
+/** A record of el among root's targets: its index, text, href, its neighbors' texts, and its top on screen. */
+export function recordOf(root, el, scroller = globalThis.window) {
+  const list = targets(root);
+  const idx = list.indexOf(el);
+  return { idx, text: label(el), href: hrefOf(el), before: label(list[idx - 1]), after: label(list[idx + 1]), top: topIn(el, scroller) };
+}
+
+/**
+ * The element a record names, or null. Same index and text: that one. Else, among targets with the same text and
+ * href: the only one; or the nearest one whose two neighbors match; or the only one with one matching neighbor.
+ * Anything less sure gives null, so a return never jumps to another 道.
+ */
+export function findRecord(root, rec) {
+  if (!root || !rec) return null;
+  const list = targets(root);
+  const texts = list.map(label);
+  const same = (i) => texts[i] === rec.text && hrefOf(list[i]) === rec.href;
+  if (rec.idx >= 0 && rec.idx < list.length && same(rec.idx) && shown(list[rec.idx])) return list[rec.idx];
+  const cands = [];
+  for (let i = 0; i < list.length; i++) if (same(i) && shown(list[i])) cands.push(i);
+  if (cands.length === 1) return list[cands[0]];
+  const near = (a, b) => Math.abs(a - rec.idx) - Math.abs(b - rec.idx);
+  const both = cands.filter((i) => texts[i - 1] === rec.before && texts[i + 1] === rec.after);
+  if (both.length) return list[both.sort(near)[0]];
+  const one = cands.filter((i) => texts[i - 1] === rec.before || texts[i + 1] === rec.after);
+  return one.length === 1 ? list[one[0]] : null;
+}
+
+/** Scroll so el's top is at `top` on screen (in `scroller`), kept below the top bar and inside the screen. */
+export function alignTo(el, top, scroller = window) {
+  if (!el?.isConnected || !shown(el)) return false;
+  const r = el.getBoundingClientRect();
+  if (scroller === window) {
+    const min = (document.querySelector(cfg.bar)?.getBoundingClientRect().bottom ?? 0) + 8;
+    const h = window.visualViewport?.height ?? innerHeight;
+    const max = Math.max(min, h - r.height - 8);
+    const want = Math.min(Math.max(top ?? min, min), max);
+    window.scrollBy(0, r.top - want);
+  } else {
+    const rel = r.top - scroller.getBoundingClientRect().top;
+    const max = Math.max(8, scroller.clientHeight - r.height - 8);
+    const want = Math.min(Math.max(top ?? 8, 8), max);
+    scroller.scrollTop += rel - want;
+  }
+  return true;
+}
+
+/** True when el is fully inside the screen (below the top bar). */
+export function onScreen(el) {
+  if (!el?.isConnected || !shown(el)) return false;
+  const r = el.getBoundingClientRect();
+  const min = document.querySelector(cfg.bar)?.getBoundingClientRect().bottom ?? 0;
+  return r.top >= min && r.bottom <= (window.visualViewport?.height ?? innerHeight);
+}
+
+// ---- Restore: put the place back, and again while late content moves it ---------------------------------------
+
+let stopActive = null;
+/** True while a restore runs. Other code that scrolls on its own waits for it (scrollSoon). */
+export const restoring = () => stopActive !== null;
+/** Stop a running restore. */
+export function stopRestore() { stopActive?.(); }
+
+/**
+ * Run fn now, then again whenever `root` changes or resizes, for `ms` at most. Any reader input, or a page
+ * change, stops it: the page never moves away from where the reader went.
+ */
+export function restore(fn, { root = document.querySelector(cfg.view) || document.body, ms = 2000 } = {}) {
+  stopRestore();
+  const inputs = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+  let done = false, mo = null, ro = null, timer = 0, queued = false;
+  const stop = () => {
+    if (done) return;
+    done = true;
+    mo?.disconnect(); ro?.disconnect(); clearTimeout(timer);
+    for (const e of inputs) removeEventListener(e, stop, true);
+    removeEventListener('hashchange', stop);
+    if (stopActive === stop) stopActive = null;
+  };
+  stopActive = stop;
+  const run = () => { queued = false; if (!done) fn(); };
+  const later = () => { if (!queued && !done) { queued = true; requestAnimationFrame(run); } };
+  for (const e of inputs) addEventListener(e, stop, { capture: true, passive: true });
+  addEventListener('hashchange', stop);
+  run();
+  if (done) return;
+  if (typeof MutationObserver === 'function') { mo = new MutationObserver(later); mo.observe(root, { childList: true, subtree: true }); }
+  if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(later); ro.observe(root); }
+  timer = setTimeout(stop, ms);
+}
+
+/**
+ * Bring a record back on screen at its old height (falling back to scrolling `scroller` to y), blink it and
+ * focus it once. Returns through restore(), so late content still lands in place.
+ */
+export function bringBack(rec, { root, y = null, scroller = window, ms } = {}) {
+  let found = false;
+  restore(() => {
+    const el = findRecord(root, rec);
+    if (!el) {
+      if (!found && y != null) { if (scroller === window) window.scrollTo(0, y); else scroller.scrollTop = y; }
+      return;
+    }
+    alignTo(el, rec.top, scroller);
+    if (!found) { found = true; blink(el); focusQuiet(el); }
+  }, { root, ms });
+}
+
+// ---- Taps and leaving --------------------------------------------------------------------------------------------
+
+let tap = null, tapTimer = 0, last = null;
+/** The tap that is being handled now: { el, at, kb }, or null. Read it before any await. */
+export const takeTap = () => tap;
+/** The last tap, however long ago: for the wait before a page shows (waitLeft(last.at, last.kb)). */
+export const lastTap = () => last;
+
+const plain = (e) => e.isTrusted && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+function onTap(e) {
+  if (!plain(e)) return;
+  const el = e.target?.closest?.('a[href], button, [data-trail]');
+  if (!el) return;
+  tap = last = { el, at: now(), kb: e.detail === 0 };
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { tap = null; }, 0); // the tap belongs to this click's handlers only
+  const t = el.closest(TARGETS);
+  if (t) blink(t);
+}
+
+/** True when following this link leaves the page in this tab. */
+function leaves(a) {
+  if (a.target && a.target !== '_self') return false;
+  if (a.hasAttribute('download')) return false;
+  const h = a.getAttribute('href') || '';
+  if (h.startsWith('#')) return h.startsWith('#/');
+  if (!/^https?:$/.test(a.protocol)) return false;
+  return !(a.origin === location.origin && a.pathname === location.pathname && a.search === location.search);
+}
+
+/**
+ * Note in this history entry where the reader is, before a link or code moves to another page: the scroll and
+ * the record of the tapped link in the page (or of the thing that opened the drawer, for a link in a drawer).
+ */
+export function leave(el) {
+  try {
+    const view = document.querySelector(cfg.view) || document.body;
+    let rec = null;
+    if (el && view.contains(el) && el.matches(TARGETS)) rec = recordOf(view, el);
+    else if (el && !view.contains(el)) {
+      const o = cfg.sheetOrigin();
+      if (o?.el?.isConnected && view.contains(o.el)) rec = recordOf(view, o.el);
+      else if (o?.rec) rec = o.rec;
+    }
+    history.replaceState({ ...(history.state || {}), trail: { y: scrollY, rec } }, '');
+  } catch { /* a history entry we cannot write: nothing to restore later */ }
+}
+
+// After the page's own handlers: a link that still goes somewhere leaves this page.
+function onLeave(e) {
+  if (e.defaultPrevented || !plain(e)) return;
+  const a = e.target?.closest?.('a[href]');
+  if (a && leaves(a)) leave(a);
+}
+
+let started = false;
+/** Listen for taps (blink) and departures (record). Once per page. */
+export function startTrail(c = {}) {
+  configureTrail(c);
+  if (started || typeof document === 'undefined') return;
+  started = true;
+  document.addEventListener('click', onTap, { capture: true, passive: true });
+  addEventListener('click', onLeave);
+}

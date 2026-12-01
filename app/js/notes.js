@@ -2,6 +2,7 @@
 import { h } from './ui.js';
 import { parseMarked, isHan } from './markup.js';
 import { openSheet } from './sheet.js';
+import { takeTap } from './trail.js';
 import { getLexicon, charLinks } from './data.js';
 import { sayButton } from './audio.js';
 import { track } from './track.js';
@@ -257,9 +258,11 @@ export function openNote(id, ctx, { passage } = {}) {
 
 export async function openChar(c, occurrence, ctx = {}) {
   track('char', c);
+  const origin = takeTap(); // before the await: the tap belongs to this click only
   const lex = await getLexicon().catch(() => ({}));
   const e = lex[c] || {};
   openSheet({
+    origin,
     key: `char:${c}`,
     kind: 'Character',
     title: `${c}  ${(e.py || []).join(' / ')}`,

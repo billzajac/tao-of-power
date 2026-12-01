@@ -62,3 +62,11 @@ test('deep.js: byte-identical to book-of-changes app/js/core/deep.js', (t) => {
   if (!source) return t.skip('book-of-changes deep.js is not here');
   assert.ok(readFileSync(new URL('../app/js/deep.js', import.meta.url)).equals(readFileSync(source)), `app/js/deep.js differs from ${source.pathname}`);
 });
+
+test('trail.js: byte-identical to book-of-changes app/js/core/trail.js', (t) => {
+  // The main checkout when it has trail.js, else the trail branch's worktree (until it merges).
+  const source = ['../../book-of-changes/app/js/core/trail.js', '../../book-of-changes.trail/app/js/core/trail.js']
+    .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+  if (!source) return t.skip('book-of-changes trail.js is not here');
+  assert.ok(readFileSync(new URL('../app/js/trail.js', import.meta.url)).equals(readFileSync(source)), `app/js/trail.js differs from ${source.pathname}`);
+});

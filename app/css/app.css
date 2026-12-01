@@ -773,6 +773,21 @@ a.ref.ext { overflow-wrap: anywhere; }
 @keyframes here-pulse { 50% { color: var(--seal); background: var(--wash); } }
 @media (prefers-reduced-motion: reduce) { .sheet h2.pulse { animation: none; color: var(--seal); } }
 
+/* Trail (trail.js): the thing tapped blinks, and blinks again when the reader comes back to it.
+   A drawer level that opens slides in from the right; Back slides the earlier level in from the left. */
+.trail-blink { animation: trail-blink .7s ease 1; border-radius: 3px; }
+@keyframes trail-blink {
+  0%, 50%, 100% { background-color: transparent; outline: 2px solid transparent; }
+  25%, 75% { background-color: var(--wash); outline: 2px solid var(--seal); outline-offset: 1px; }
+}
+.trail-mark { background-color: var(--wash); outline: 2px solid var(--seal); outline-offset: 1px; border-radius: 3px; }
+.sheet .slide-from-right { animation: slide-from-right .22s ease-out; }
+.sheet .slide-from-left { animation: slide-from-left .22s ease-out; }
+@keyframes slide-from-right { from { transform: translateX(40%); opacity: 0; } }
+@keyframes slide-from-left { from { transform: translateX(-40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet .slide-from-right, .sheet .slide-from-left { animation: none; } }
+@media (forced-colors: active) { .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
+
 /* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
 .share-menu { position: relative; }
 .share-toggle { appearance: none; border: 0; background: none; color: var(--ink-3); width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }

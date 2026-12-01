@@ -2,10 +2,14 @@
 // Each level also pushes a browser history entry, so the phone's back gesture
 // steps back through the notes and then closes the sheet, and never leaves the page.
 import { h, clear } from './ui.js';
+import { takeTap, recordOf, findRecord, alignTo, onScreen, blink, focusQuiet, waitLeft, reducedMotion, configureTrail } from './trail.js';
 
 let stack = [];
 let shown = null; // the stack level whose body is on screen
-let root, scrim, panel, titleEl, kindEl, crumbsEl, bodyEl, backBtn, lastFocus, closeTimer;
+let root, scrim, panel, titleEl, kindEl, ttlEl, crumbsEl, bodyEl, backBtn, lastFocus, closeTimer;
+// Trail: the page element that opened the sheet ({ el, rec, top }), the timers that show what a tap opened
+// after its blink, and whether the last back came from a finger swipe (the finger already moved the panel).
+let origin = null, inTimer = 0, fwdTimer = 0, gestureBack = false;
 
 // True when the current history entry is the one we pushed for the top level.
 const ownsHistory = () => stack.length > 0 && history.state?.sheet === stack.length;
@@ -29,7 +33,7 @@ function onPopState() {
     if (trimmed) stack.splice(depth, base - depth); // the step we started removed levels
     for (let i = 1; i <= queued; i++) history.pushState({ sheet: depth + i }, '');
     queued = 0;
-    if (trimmed) { if (stack.length) render(); else hide(); }
+    if (trimmed) { if (stack.length) render('back'); else hide(); }
     return;
   }
   // A move by the reader (back or forward gesture, browser buttons).
@@ -39,8 +43,9 @@ function onPopState() {
 
 if (typeof window !== 'undefined') {
   // A reload keeps history.state; a sheet entry with no sheet on screen is stale.
-  if (history.state?.sheet) history.replaceState(null, '');
+  if (history.state?.sheet) { const { sheet, ...rest } = history.state; history.replaceState(Object.keys(rest).length ? rest : null, ''); }
   addEventListener('popstate', onPopState);
+  configureTrail({ sheetOrigin: () => origin });
 }
 
 function ensure() {
@@ -54,7 +59,7 @@ function ensure() {
   bodyEl = h('div', { class: 'body', onclick: onBodyClick });
   panel = h('section', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' },
     h('div', { class: 'grab', 'aria-hidden': 'true' }),
-    h('header', {}, backBtn, h('div', { class: 'ttl' }, kindEl, titleEl),
+    h('header', {}, backBtn, ttlEl = h('div', { class: 'ttl' }, kindEl, titleEl),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', text: '×', onclick: closeAll })),
     crumbsEl,
     bodyEl);
@@ -150,7 +155,7 @@ function enableDrag() {
     const goBack = m === 'x' && (dx > Math.min(110, panel.offsetWidth * 0.3) || (dx / ms > 0.5 && dx > 40));
     const close = m === 'y' && (dy > Math.min(140, panel.offsetHeight * 0.3) || (dy / ms > 0.6 && dy > 30));
     reset();
-    if (goBack) back();
+    if (goBack) { gestureBack = true; back(); }
     else if (close) closeAll();
   }, { passive: true });
   // An interrupted gesture springs back; it never closes the sheet.
@@ -174,8 +179,11 @@ function renderCrumbs() {
   crumbsEl.scrollLeft = crumbsEl.scrollWidth; // show the newest steps
 }
 
-function render() {
+// dir: 'fwd' (a new level: it slides in from the right), 'back' (an earlier level: it slides in from the left,
+// at its old scroll, and the thing tapped there blinks), or none (the first level).
+function render(dir) {
   clearHint();
+  clearTimeout(fwdTimer);
   const top = stack.at(-1);
   kindEl.textContent = top.kind || '';
   titleEl.textContent = top.title || '';
@@ -185,6 +193,18 @@ function render() {
   shown = top;
   clear(bodyEl).append(top.build());
   bodyEl.scrollTop = 0;
+  const slide = dir === 'fwd' ? 'slide-from-right' : dir === 'back' && !gestureBack ? 'slide-from-left' : null;
+  gestureBack = false;
+  for (const el of [bodyEl, ttlEl]) {
+    el.classList.remove('slide-from-right', 'slide-from-left');
+    if (slide) { void el.offsetWidth; el.classList.add(slide); }
+  }
+  const ret = dir === 'back' ? top.ret : null;
+  if (ret) {
+    bodyEl.scrollTop = ret.scrollTop;
+    const el = findRecord(bodyEl, ret);
+    if (el) { alignTo(el, ret.top, bodyEl); blink(el); focusQuiet(el); }
+  }
 }
 
 // Blink the title and show a short line in the sheet: the thing tapped is the one already open.
@@ -205,30 +225,46 @@ function pulse(msg) {
  * key: names what the sheet shows (e.g. "char:道"). Opening a key that is already open does not nest:
  * the current sheet blinks and says so; a key deeper in the trail jumps back to that level.
  */
-export function openSheet({ title, kind, build, key, onClose }) {
+export function openSheet({ title, kind, build, key, onClose, origin: from }) {
   ensure();
   clearTimeout(closeTimer);
+  // A level that waits to show (after its tap's blink) shows now: the reader moved on.
+  if (fwdTimer) { clearTimeout(fwdTimer); fwdTimer = 0; render('fwd'); }
   const opening = stack.length === 0 || !panel.isConnected;
   if (key && !opening) {
     const at = stack.findIndex((x) => x.key === key);
     if (at === stack.length - 1) { pulse('You are already here.'); return; }
     if (at >= 0) { jumpTo(at + 1); setTimeout(() => pulse('Back to this one.'), 120); return; }
   }
+  // from: the tap that opened this ({ el, at, kb }, read before any await), an element, or null. Default: this click's tap.
+  const tap = from === undefined ? takeTap() : from;
+  const el = tap?.nodeType ? tap : tap?.el || null;
+  if (!opening && el && bodyEl.contains(el)) stack.at(-1).ret = { ...recordOf(bodyEl, el, bodyEl), scrollTop: bodyEl.scrollTop };
   stack.push({ title, kind, build, key, onClose });
   if (pending) queued++; else history.pushState({ sheet: stack.length }, '');
-  render();
+  const wait = waitLeft(tap?.at, tap?.kb);
   if (opening) {
+    const view = document.getElementById('view');
+    origin = el && !panel.contains(el)
+      ? { el, rec: view?.contains(el) ? recordOf(view, el) : null, top: el.getBoundingClientRect().top }
+      : null;
+    render();
     lastFocus = document.activeElement;
     root.append(scrim, panel);
-    requestAnimationFrame(() => { scrim.classList.add('in'); panel.classList.add('in'); });
+    const show = () => requestAnimationFrame(() => { scrim.classList.add('in'); panel.classList.add('in'); });
+    clearTimeout(inTimer);
+    if (wait) inTimer = setTimeout(show, wait); else show();
     panel.querySelector('.icon-btn[aria-label="Close"]').focus({ preventScroll: true });
-  }
+  } else if (wait) {
+    const top = stack.at(-1);
+    fwdTimer = setTimeout(() => { fwdTimer = 0; if (stack.at(-1) === top) render('fwd'); }, wait);
+  } else render('fwd');
 }
 
 // Show level `depth` (1 = the first note); 0 closes. Does not touch history.
 function popTo(depth) {
   stack.length = Math.min(stack.length, depth);
-  if (stack.length) render(); else hide();
+  if (stack.length) render('back'); else hide();
 }
 
 // Go to level `depth` through history, so the browser's back and forward stay in step.
@@ -247,22 +283,47 @@ function leave() {
   was?.onClose?.();
 }
 
-function hide() {
+// leaving: the page is changing (a route, or code that scrolls elsewhere): do not bring the origin back.
+function hide({ leaving = false } = {}) {
   clearHint();
   leave();
+  clearTimeout(inTimer); clearTimeout(fwdTimer); fwdTimer = 0;
+  const from = origin;
+  origin = null;
   stack = []; queued = 0;
   scrim.classList.remove('in');
   panel.classList.remove('in');
   closeTimer = setTimeout(() => { if (!stack.length) { scrim.remove(); panel.remove(); } }, 280);
   lastFocus?.focus?.({ preventScroll: true });
+  if (from && !leaving) comeBack(from);
 }
 
-export function closeAll() {
+// Once the sheet has slid away: the thing that opened it is on screen (moved only when it is not), blinks, and
+// has focus. A page change or the reader's own touch first cancels it.
+function comeBack(from) {
+  const stops = ['hashchange', 'touchstart', 'wheel', 'keydown'];
+  let timer = 0;
+  const cancel = () => { clearTimeout(timer); for (const e of stops) removeEventListener(e, cancel, true); };
+  for (const e of stops) addEventListener(e, cancel, { capture: true, passive: true });
+  timer = setTimeout(() => {
+    cancel();
+    if (stack.length) return;
+    const view = document.getElementById('view');
+    const el = from.el?.isConnected ? from.el : from.rec && view ? findRecord(view, from.rec) : null;
+    if (!el) return;
+    if (!onScreen(el)) alignTo(el, from.top);
+    blink(el);
+    focusQuiet(el);
+  }, reducedMotion() ? 0 : 280);
+}
+
+/** Close the sheet. { leaving: true } when the page changes or scrolls elsewhere: the origin does not come back. */
+export function closeAll({ leaving = false } = {}) {
   if (!panel || !stack.length) return;
   // Remove our history entries too, so a later back gesture leaves the page as expected.
   // After a route change the current entry is the new page, not ours: just hide.
   const steps = ownsHistory() && !pending ? stack.length : 0;
-  hide();
+  hide({ leaving: leaving === true });
   if (steps) go(-steps);
 }
 

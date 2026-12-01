@@ -1,6 +1,7 @@
 // Router, service worker, and app-wide state.
 import { h, clear, toast } from './ui.js';
 import { closeAll } from './sheet.js';
+import { startTrail, makeReturns, lastTap, waitLeft, bringBack } from './trail.js';
 import * as journalStore from './journal.js';
 import { makeSyncer, available as passkeysAvailable, REC, WIPED, BLOCKED } from './sync.js';
 import { setDraftGate, typedText } from './drafts.js';
@@ -155,8 +156,24 @@ const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return
 
 let shownPassage = null; // the passage number on screen, or null
 
-async function route() {
-  closeAll();
+// Trail: taps blink, and Back or Forward to a page brings back the place the reader left it at (trail.js).
+// The router scrolls on a return, so the browser does not.
+startTrail();
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const returns = makeReturns();
+addEventListener('popstate', (e) => returns.pop(e.state, location.hash));
+let seq = 0; // only the newest route fills the view
+
+async function route(e) {
+  closeAll({ leaving: true });
+  const mine = ++seq;
+  const back = returns.take(location.hash, Boolean(e?.oldURL)); // code that dispatches hashchange sends no oldURL
+  // The old page stays a moment, so the link just tapped is seen to blink. Before the view runs, so the view's
+  // own scrolling finds the new page in place.
+  const t = lastTap();
+  const wait = back ? 0 : waitLeft(t?.at, t?.kb);
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  if (mine !== seq) return;
   const view = document.getElementById('view');
   const hash = location.hash || '#/';
   let node;
@@ -166,10 +183,11 @@ async function route() {
       if (m) { node = await fn(m); break; }
     }
     if (!node) node = h('p', {}, 'Nothing here. ', h('a', { href: '#/', text: 'Return to the draw.' }));
-  } catch (e) {
-    console.error(e);
-    node = h('div', { class: 'pending' }, h('p', { text: 'This page could not load. If you are offline, the offline copy may be incomplete.' }), h('p', { class: 'small', text: String(e.message || e) }));
+  } catch (err) {
+    console.error(err);
+    node = h('div', { class: 'pending' }, h('p', { text: 'This page could not load. If you are offline, the offline copy may be incomplete.' }), h('p', { class: 'small', text: String(err.message || err) }));
   }
+  if (mine !== seq) return;
   clear(view).append(node);
   const section = (hash.split('/')[1] || 'draw').split('?')[0];
   const navKey = { art: 'browse', stories: 'browse', culture: 'browse' }[section] || section;
@@ -180,10 +198,11 @@ async function route() {
   // A passage page keeps its place while the same passage builds again; another passage starts at the top
   // (a link in a note or a sheet can go there from far down the page). Other pages always start at the top.
   const passageNo = hash.match(/^#\/p\/(\d+)/)?.[1] || null;
-  if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
+  if (back) { /* bringBack below */ } else if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
   shownPassage = passageNo;
   trackView(hash, routes.map(([re]) => re));
   view.focus({ preventScroll: true });
+  if (back) bringBack(back.rec, { root: view, y: back.y }); // scroll, then the tapped link blinks and has focus
   node.afterShow?.(); // a passage link to an item opens it now: the page is in place, so the sheet keeps focus
 }
 
