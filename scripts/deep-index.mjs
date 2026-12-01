@@ -1,6 +1,6 @@
 // Write the chapter-search vectors of the search index: app/data/search/deep.bin (int8, one 384-value row per
 // doc; zeros for a doc without a chapter or without English) and deep.json (its pairing with index.json, the
-// chapter of each doc, and this book's off-topic cut-off). Each doc is encoded alone with deep.js in Node,
+// chapter of each doc, this book's off-topic cut-off, and the hub score of each chapter). Each doc is encoded alone with deep.js in Node,
 // the code the browser runs for a query. Vectors of texts that did not change come from a cache next to the
 // model (~/.cache/bge-small-en-v1.5/<revision>/docs.bin). Needs scripts/vendor-bge.mjs first.
 //   node scripts/deep-index.mjs [--dir app/data/search]
@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEEP_DIM, QUERY_PREFIX, MAX_IDS, toInt8, deepUnit, gateCutoff, fnv, textHash,
+  DEEP_DIM, QUERY_PREFIX, MAX_IDS, HUB_DOCS, toInt8, deepUnit, gateCutoff, fnv, textHash, chapterHubs,
 } from '../app/js/deep.js';
 import { pinned, encoderFor, MODEL_ID, cacheDir } from './vendor-bge.mjs';
 import { tokenize, preTokenize, wordPiece } from '../app/js/search-core.js';
@@ -61,6 +61,7 @@ export async function buildDeep(dir, { log = console.log } = {}) {
   const empty = [];
   for (const q of cal.empty) empty.push(await enc.encode(QUERY_PREFIX + q));
   const cutoff = gateCutoff(empty, { vecs, units });
+  const hub = chapterHubs({ vecs, units });
 
   // The kill switch: enabled:false in the committed deep.json survives a rebuild (the page then stays on word search).
   const old = existsSync(join(dir, 'deep.json')) ? JSON.parse(readFileSync(join(dir, 'deep.json'), 'utf8')) : null;
@@ -69,7 +70,7 @@ export async function buildDeep(dir, { log = console.log } = {}) {
   writeFileSync(join(dir, 'deep.bin'), bytes);
   const dj = {
     v: 1, model: MODEL_ID, modelSha, dim: DEEP_DIM, count: ix.count, vecsHash: ix.vecsHash, textHash: textHash(ix), deepHash: fnv(bytes),
-    cutoff, enabled, units,
+    cutoff, enabled, hubDocs: HUB_DOCS, hub, units,
   };
   writeFileSync(join(dir, 'deep.json'), `${JSON.stringify(dj)}\n`);
   log(`deep-index: ${ix.count} docs (${encoded} encoded, ${reused} from the cache), cut-off ${dj.cutoff} -> ${dir}`);

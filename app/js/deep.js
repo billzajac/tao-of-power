@@ -2,7 +2,9 @@
 // The static search (search.js) ranks single docs with a 4-bit token table. That table does not link a
 // question such as "how can I get my talent noticed?" to the chapter that answers it. This module encodes the
 // question with a small transformer, scores every doc of the book against vectors made at build time with the
-// same code (scripts/core/deep-index.mjs), and ranks chapters: the mean of each chapter's 3 best docs.
+// same code (scripts/core/deep-index.mjs), and ranks chapters: the mean of each chapter's 3 best docs, less the
+// chapter's hub score (chapterHubs: how high that chapter scores for any text of the book; some chapters scored
+// high for every question and pushed the right one down).
 // It is the shipped form of the Library experiment eval/experiments/chapter-ranking (rank.py, abstention.py).
 // No imports and no DOM: the same file runs in the browser, in Node at build time, and in the other sites built
 // from this template (byte-identical copies; their copy tests compare it). The caller passes the tokenizer of search.js.
@@ -15,6 +17,8 @@ export const QUERY_PREFIX = 'Represent this sentence for searching relevant pass
 export const MAX_IDS = 160;
 /** A chapter scores the mean of this many of its best docs (all of them when it has fewer). */
 export const CHAPTER_DOCS = 3;
+/** The hub version: deep.json names it (hubDocs); a hub made with another CHAPTER_DOCS is not used. */
+export const HUB_DOCS = CHAPTER_DOCS;
 /** At most this many chapters show. */
 export const DEEP_LIMIT = 40;
 /** Under the Library's "All", each book keeps up to this many chapters. */
@@ -115,10 +119,13 @@ function score(qv, vecs, d) {
 
 /**
  * Chapters of one book for query vector qv. deep: { vecs (Int8Array count x DEEP_DIM), units (chapter per doc,
- * 0 for none) }; filter(d): docs to use (optional). Returns [[bestDoc, chapterScore, bestScore]] by chapter score
- * (ties: the higher doc first, as rank.py's reverse sort). chapterScore: the mean of the CHAPTER_DOCS best doc scores.
+ * 0 for none), hub (optional: chapterHubs(), checked by loadDeep) }; filter(d): docs to use (optional); hub: the
+ * hub to use in place of deep.hub (null: none; the Library passes each book's own). Returns [[bestDoc,
+ * chapterScore, bestScore]] by chapter score (ties: the higher doc first, as rank.py's reverse sort).
+ * chapterScore: the mean of the CHAPTER_DOCS best doc scores, less hub[chapter] (often below 0; only the order
+ * counts). bestScore: the best doc's own score, with no hub: the off-topic filter reads it.
  */
-export function chapterRank(qv, deep, { filter } = {}) {
+export function chapterRank(qv, deep, { filter, hub = deep.hub } = {}) {
   const { vecs, units } = deep;
   const per = new Map();
   for (let d = 0; d < units.length; d++) {
@@ -130,12 +137,71 @@ export function chapterRank(qv, deep, { filter } = {}) {
     g.push([s, d]);
   }
   const out = [];
-  for (const g of per.values()) {
+  for (const [u, g] of per) {
     g.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
     const top = g.slice(0, CHAPTER_DOCS);
-    out.push([g[0][1], top.reduce((a, [s]) => a + s, 0) / top.length, g[0][0]]);
+    out.push([g[0][1], top.reduce((a, [s]) => a + s, 0) / top.length - (hub ? hub[u] : 0), g[0][0]]);
   }
   return out.sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+}
+
+/**
+ * The hub score of each chapter, made at build time (scripts/core/deep-index.mjs) from the book's own vectors:
+ * every doc with a chapter acts as a query, and each other chapter gets its chapter score for it (the mean of its
+ * CHAPTER_DOCS best docs); a chapter's hub is the mean over the docs of all the other chapters. A chapter that
+ * is close to everything (hexagram 12 in the I Ching) has a high hub. Returns an array indexed by chapter
+ * (hub[0] = 0; a chapter number with no docs is 0), rounded to 6 places. O(docs^2): seconds in Node, never in
+ * the browser. Chosen from lambda 0.5 / 1 / 1.5 on the Library eval (docs/search-eval.md in ../library).
+ */
+export function chapterHubs({ vecs, units }) {
+  const n = units.length;
+  const docs = [];
+  for (let d = 0; d < n; d++) if (units[d]) docs.push(d);
+  const max = Math.max(0, ...units);
+  const sum = new Float64Array(max + 1), cnt = new Float64Array(max + 1);
+  const best = new Float64Array((max + 1) * CHAPTER_DOCS);
+  const has = new Int32Array(max + 1);
+  for (const p of docs) {
+    const po = p * DEEP_DIM, up = units[p];
+    best.fill(-Infinity);
+    has.fill(0);
+    for (const d of docs) {
+      const u = units[d];
+      if (u === up) continue;
+      const o = d * DEEP_DIM;
+      let x = 0;
+      for (let i = 0; i < DEEP_DIM; i++) x += vecs[po + i] * vecs[o + i];
+      x /= 127 * 127;
+      // Keep the CHAPTER_DOCS best scores of chapter u, sorted high to low.
+      const b = u * CHAPTER_DOCS;
+      if (has[u] < CHAPTER_DOCS) has[u]++;
+      let j = Math.min(has[u], CHAPTER_DOCS) - 1;
+      if (x <= best[b + j]) continue;
+      while (j > 0 && best[b + j - 1] < x) { best[b + j] = best[b + j - 1]; j--; }
+      best[b + j] = x;
+    }
+    for (let u = 1; u <= max; u++) {
+      if (!has[u]) continue;
+      let t = 0;
+      for (let j = 0; j < has[u]; j++) t += best[u * CHAPTER_DOCS + j];
+      sum[u] += t / has[u];
+      cnt[u]++;
+    }
+  }
+  return Array.from(sum, (s, u) => (cnt[u] ? Math.round((s / cnt[u]) * 1e6) / 1e6 : 0));
+}
+
+/**
+ * The hub of deep.json when it is whole: made with this HUB_DOCS, one finite number for each chapter of units
+ * (index 0 included). Else null: the book ranks with no hub, as before hubs. A partial hub is never used: one
+ * missing chapter (taken as 0) would put that chapter first for every question.
+ */
+export function validHub(dj, units) {
+  const { hub, hubDocs } = dj || {};
+  if (hubDocs !== HUB_DOCS || !Array.isArray(hub)) return null;
+  const max = Math.max(0, ...units);
+  if (hub.length !== max + 1 || !hub.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
+  return hub;
 }
 
 /**
@@ -240,7 +306,7 @@ export function loadDeep(dj, buf, ix, modelSha, { header = false, anyModel = hea
   const vecs = new Int8Array(buf);
   if (vecs.length !== dj.count * DEEP_DIM) throw mismatch(`deep.bin holds ${vecs.length} values`);
   if (fnv(buf) !== dj.deepHash) throw mismatch('deep.bin is not the one deep.json names');
-  return { vecs, units: dj.units, model: dj.model, cutoff: dj.cutoff };
+  return { vecs, units: dj.units, model: dj.model, cutoff: dj.cutoff, hub: validHub(dj, dj.units) };
 }
 
 /**

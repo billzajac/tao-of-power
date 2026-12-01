@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadDeep, fnv } from '../app/js/deep.js';
+import { loadDeep, fnv, chapterHubs } from '../app/js/deep.js';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../app');
 
@@ -24,7 +24,10 @@ export function deepProblems(appDir = APP) {
     const dj = JSON.parse(readFileSync(at('data/search/deep.json'), 'utf8'));
     const ix = JSON.parse(readFileSync(at('data/search/index.json'), 'utf8'));
     // Turned off (the kill switch) is not a problem: the pair is still checked, as if it were on.
-    loadDeep({ ...dj, enabled: true }, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), ix, manifest.sha256);
+    const deep = loadDeep({ ...dj, enabled: true }, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), ix, manifest.sha256);
+    // The hub must be whole and made from these vectors (a few seconds: it is made again here).
+    if (!deep.hub) out.push('deep.json has no whole hub: run npm run build');
+    else if (chapterHubs(deep).some((x, u) => Math.abs(x - deep.hub[u]) > 1e-6)) out.push('the hub of deep.json is not made from deep.bin: run npm run build');
     if (dj.enabled === false) out.push('note: chapter search is turned off (deep.json enabled:false)');
   } catch (e) { out.push(`${e.message}: run npm run build`); }
   return out;
