@@ -5,6 +5,7 @@ import { syncSection, onSyncNews } from './sync-ui.js';
 import {
   reviseEntry, deleteEntry, deleteDraw, replaceJournal, validate, merge, toExport, exportFilename, snapshot, emptyJournal, SNAPSHOT_KEY,
   keptSnapshot,
+  byNewest,
 } from '../journal.js';
 import { getIndex } from '../data.js';
 import { track } from '../track.js';
@@ -21,8 +22,8 @@ export async function journalView() {
   const rerender = () => { if (!typedText(root)) render(); };
   const render = () => {
     const j = state.journal;
-    const entries = [...j.entries].reverse().filter((e) => !e.at);
-    const tabs = [...j.entries].filter((e) => e.at).sort((a, b) => a.passage - b.passage || Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    const entries = j.entries.filter((e) => !e.at).sort(byNewest);
+    const tabs = j.entries.filter((e) => e.at).sort((a, b) => a.passage - b.passage || byNewest(a, b));
     const last = j.lastExportAt ? Date.parse(j.lastExportAt) : null;
     const newer = j.entries.filter((e) => !last || Date.parse(e.updatedAt) > last).length;
     const exportBtn = h('button', { class: 'btn', type: 'button', text: 'Export', onclick: () => doExport(rerender) });

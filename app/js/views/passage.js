@@ -8,7 +8,7 @@ import { isHan, passageChars, segmentsFor, plainLine, wordsOf } from '../markup.
 import { planLine, wrapWords, wordCell } from '../words.js';
 import { state } from '../app.js';
 import { syncCard } from './sync-ui.js';
-import { addEntry, saveDraft, loadDraft, saveDraftQ, loadDraftQ } from '../journal.js';
+import { addEntry, saveDraft, loadDraft, saveDraftQ, loadDraftQ, byNewest } from '../journal.js';
 import { draftWriter, releaseDrafts, typedText } from '../drafts.js';
 import { entryList } from './journal.js';
 import { marginTabs } from '../margin.js';
@@ -604,7 +604,7 @@ function journalBox(n, draw) {
   ta.addEventListener('input', () => writer.schedule());
   const list = h('div');
   // Built again after a save, but never over an open entry edit with typed text (that edit has no draft).
-  const refresh = () => { if (!typedText(list)) list.replaceChildren(entryList(state.journal.entries.filter((e) => e.passage === n && !e.at), { showPassage: false, onChange: refresh })); };
+  const refresh = () => { if (!typedText(list)) list.replaceChildren(entryList(state.journal.entries.filter((e) => e.passage === n && !e.at).sort(byNewest), { showPassage: false, onChange: refresh })); };
   // During a removal in another tab the save waits (store.js): the text and its draft stay until it is saved.
   // Then each is cleared only if it still holds what was saved (the reader may have typed on).
   const change = state.editor(); // the box belongs to the account it opened under (with its question line)

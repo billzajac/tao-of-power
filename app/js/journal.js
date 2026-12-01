@@ -152,6 +152,8 @@ export function validate(obj) {
 
 const t = (s) => Date.parse(s);
 const byTime = (key) => (a, b) => t(a[key]) - t(b[key]) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Entries in the order a reader sees them: the latest written first (createdAt), then by id. */
+export const byNewest = (a, b) => byTime('createdAt')(b, a);
 
 export function merge(local, incoming) {
   const entries = new Map();

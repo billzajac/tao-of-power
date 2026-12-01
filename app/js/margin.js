@@ -3,7 +3,7 @@
 // The tabs live in one overlay layer, so the blocks' own DOM (and the Listen word spans) stay untouched.
 import { h, fill, toast, keepAboveKeyboard } from './ui.js';
 import { state } from './app.js';
-import { addEntry, saveDraft, loadDraft } from './journal.js';
+import { addEntry, saveDraft, loadDraft, byNewest } from './journal.js';
 import { draftWriter, typedText } from './drafts.js';
 import { openSheet } from './sheet.js';
 import { entryList } from './views/journal.js';
@@ -100,7 +100,7 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
         // The notes beside this block. Built again after a save, but never over an open edit with typed text.
         const showList = () => {
           if (typedText(listBox)) return;
-          const list = groups().get(key) || [];
+          const list = [...(groups().get(key) || [])].sort(byNewest);
           fill(listBox, list.length ? entryList(list, { showPassage: false, onChange: () => { showList(); changed(); } }) : null);
         };
         const ta = keepAboveKeyboard(h('textarea', { 'aria-label': 'New margin note', placeholder: 'A note in the margin' }));

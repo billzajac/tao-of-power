@@ -290,3 +290,12 @@ test('A8: saveDraft and saveDraftQ say when storage refused the write', () => {
   assert.equal(saveDraft(1, '', ok), true);
   assert.equal(saveDraftQ(1, null, ok), true);
 });
+
+test('byNewest: the latest written first; the same time by id', async () => {
+  const { byNewest } = await import('../app/js/journal.js');
+  const a = { id: 'a', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }; // old, edited today
+  const b = { id: 'b', createdAt: '2026-06-01T00:00:00Z', updatedAt: '2026-06-01T00:00:00Z' };
+  const c = { id: 'c', createdAt: '2026-06-01T00:00:00Z', updatedAt: '2026-06-01T00:00:00Z' };
+  assert.deepEqual([a, b, c].sort(byNewest).map((e) => e.id), ['c', 'b', 'a']);
+  assert.deepEqual([c, a, b].sort(byNewest).map((e) => e.id), ['c', 'b', 'a']);
+});
