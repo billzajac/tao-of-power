@@ -134,7 +134,13 @@ export async function searchView(initial = '') {
     .catch(() => { if (index) status.textContent = 'Meaning search could not load; showing word matches only.'; });
 
   // After route() has put the view on the page and focused it.
-  setTimeout(() => { if (!initial && input.isConnected) input.focus({ preventScroll: true }); }, 0);
+  setTimeout(() => {
+    if (initial || !input.isConnected) return;
+    // The update listener distinguishes this initial focus from a reader moving to the field.
+    input.setAttribute('data-startup-focus', '');
+    input.focus({ preventScroll: true });
+    input.removeAttribute('data-startup-focus');
+  }, 0);
   return h('section', { class: 'library search' },
     libraryLinks('search'),
     h('h1', { text: 'Search' }),

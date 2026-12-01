@@ -1,7 +1,7 @@
 /* Offline service worker. The precache block is written by scripts/build-precache.mjs. */
 importScripts('js/sw-range.js'); // taoRange: Range (206) answers for cached audio, and the recordings to keep
 // <precache>
-const VERSION = '5c3d02bf1902';
+const VERSION = 'b916716ee3cb';
 const ART_VERSION = '3cfa7432';
 const SEARCH_VERSION = '113b3dfe';
 const MODEL_VERSION = 'a31ada72';
@@ -310,6 +310,7 @@ const FILES = [
  "js/share-menu.js",
  "js/share.js",
  "js/sheet.js",
+ "js/start-sw-update.js",
  "js/store.js",
  "js/sw-range.js",
  "js/sw-update.js",
@@ -341,8 +342,61 @@ const LISTEN_CACHE = 'tao-listen';
 // Order matters: the first match wins, so '/audio/passages/' comes before '/audio/'.
 const LAZY = [['/art/', ART_CACHE], ['/model/', MODEL_CACHE], ['/data/search/', SEARCH_CACHE], ['/audio/passages/', LISTEN_CACHE], ['/audio/', AUDIO_CACHE]];
 
+// A surviving document keeps the lazy cache names it opened with. A navigation gets a new client ID.
+const WINDOW_CACHE = 'tao-windows';
+const generationKey = 'lazy-generations';
+let windowCaches;
+
+async function readGenerations() {
+  const cache = await caches.open(WINDOW_CACHE);
+  const saved = await cache.match(generationKey);
+  return saved ? saved.json().catch(() => ({})) : {};
+}
+
+async function retireCaches() {
+  const previous = await readGenerations();
+  const names = await caches.keys();
+  const windows = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+    .filter((client) => client.url?.startsWith(self.registration.scope));
+  const active = Object.fromEntries(LAZY);
+  const byClient = {};
+  const keep = new Set([CACHE, WINDOW_CACHE, ...Object.values(active)]);
+
+  for (const [dir, name] of LAZY) {
+    if (name === LISTEN_CACHE) continue; // Listen URLs already identify their recording
+    const family = name.slice(0, name.lastIndexOf('-') + 1);
+    // Before generation records, activation kept at most one cache per lazy family.
+    const legacy = names.filter((key) => key.startsWith(family));
+    const prior = previous.active?.[dir] ?? (legacy.length === 1 ? legacy[0] : name);
+    for (const { id } of windows) {
+      const old = previous.byClient?.[id]?.[dir] ?? prior;
+      if (old === name || typeof old !== 'string' || !old.startsWith(family)) continue;
+      (byClient[id] ??= {})[dir] = old;
+      keep.add(old);
+    }
+  }
+  windowCaches = Promise.resolve(byClient);
+  const cache = await caches.open(WINDOW_CACHE);
+  await cache.put(generationKey, new Response(JSON.stringify({ active, byClient })));
+  for (const name of names) if (name.startsWith('tao-') && !keep.has(name)) await caches.delete(name);
+}
+
+// Read an old generation only for an existing client with a pin. Misses and explicit reloads
+// take the current worker's path below, so network bytes cannot overwrite an older generation.
+async function pinnedResponse(clientId, dir, req, audio) {
+  if (!clientId || req.cache === 'reload') return;
+  windowCaches ??= readGenerations().then((state) => state.byClient ?? {}).catch(() => ({}));
+  const name = (await windowCaches)[clientId]?.[dir];
+  if (!name) return;
+  const cache = await caches.open(name);
+  const hit = await cache.match(audio ? new Request(req.url) : req);
+  if (hit) return audio ? taoRange.sliceResponse(hit, req.headers.get('Range')) : hit;
+}
+
 // Delete cached recordings that the current data/listen.json no longer names (as file or prev).
 async function pruneListen() {
+  // A page that stayed open can still name a recording older than the current manifest's prev.
+  if ((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length) return;
   let listen;
   try {
     const res = await (await caches.open(CACHE)).match('data/listen.json');
@@ -361,26 +415,24 @@ self.addEventListener('install', (event) => {
     const existed = await caches.has(CACHE);
     const cache = await caches.open(CACHE);
     try {
-      // `reload` bypasses the HTTP cache so a new version never stores stale files.
-      await cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      await cache.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })));
     } catch (e) {
       if (!existed) await caches.delete(CACHE);
       const clients = await self.clients.matchAll({ includeUncontrolled: true });
       clients.forEach((c) => c.postMessage('incomplete'));
       throw e;
     }
+    await self.skipWaiting(); // only a complete offline copy may replace the running worker
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('tao-') && ![CACHE, ART_CACHE, SEARCH_CACHE, MODEL_CACHE, AUDIO_CACHE, LISTEN_CACHE].includes(k)) await caches.delete(k);
+    await retireCaches().catch(() => {}); // keep existing caches if generation storage fails
     await pruneListen().catch(() => {}); // never block activation on pruning
     await self.clients.claim();
   })());
 });
-
-self.addEventListener('message', (e) => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -388,6 +440,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) return; // sync and session: never cached
+  if (req.mode === 'navigate') event.waitUntil(pruneListen().catch(() => {}));
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // Any navigation gets the app shell (hash routing).
@@ -398,9 +451,11 @@ self.addEventListener('fetch', (event) => {
     }
     const lazy = LAZY.find(([dir]) => url.pathname.includes(dir));
     if (lazy) {
+      const audio = taoRange.isRangedAudio(url.pathname);
+      const pinned = await pinnedResponse(event.clientId, lazy[0], req, audio);
+      if (pinned) return pinned;
       const c = await caches.open(lazy[1]);
-      // Audio is stored whole and sliced here: media elements send Range and need a 206.
-      if (taoRange.isRangedAudio(url.pathname)) return taoRange.audioFetch(req, c, fetch);
+      if (audio) return taoRange.audioFetch(req, c, fetch);
       // cache 'reload' (the search pair after a mismatch): the page wants the server's copy, not this one.
       const got = req.cache === 'reload' ? null : await c.match(req);
       if (got) return got;

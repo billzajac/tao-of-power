@@ -119,8 +119,9 @@ the old files.
   Drafts: the last writer wins. A draft writer made before the latest
   removal writes only after the reader types again. Saving an entry clears
   its draft only if the draft still holds the saved text. A new writer must
-  use the gate. After an app update, only the tab that tapped Refresh
-  reloads; other tabs offer Reload. `tao.sync.deleting` and `tao.sync.logging-out` exist while a DELETE
+  use the gate. Opening or reloading checks for updates. A visible, untouched
+  page can reload once in its first three seconds. Later updates take effect on
+  the next open or reload. `tao.sync.deleting` and `tao.sync.logging-out` exist while a DELETE
   or logout is out (ignored after 30 s); sign-in waits for them after the
   passkey prompt, before verify (`syncer.settle()`, 30 s at most). Only
   logout and a successful delete clear the cookie; only `GET /api/session`

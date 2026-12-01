@@ -1,11 +1,10 @@
 // Router, service worker, and app-wide state.
-import { h, clear, toast, showUpdate } from './ui.js';
+import { h, clear, toast } from './ui.js';
 import { closeAll } from './sheet.js';
 import * as journalStore from './journal.js';
 import { makeSyncer, available as passkeysAvailable, REC, WIPED, BLOCKED } from './sync.js';
 import { setDraftGate, typedText } from './drafts.js';
 import { makeState } from './store.js';
-import { controllerChange } from './sw-update.js';
 import { drawView } from './views/draw.js';
 import { passageView } from './views/passage.js';
 import { journalView } from './views/journal.js';
@@ -19,6 +18,16 @@ import { trackView } from './track.js';
 import { passageQuery } from './passage-query.js';
 import { getGlossary, getRareGlyphs } from './data.js';
 import { initShare } from './share.js';
+
+if (location.protocol === 'https:' && navigator.serviceWorker) {
+  // During a release, the previous HTML can load this entry without the head script.
+  if (!document.querySelector('script[src="js/start-sw-update.js"]')) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data === 'incomplete') toast('Offline copy incomplete. It will retry next time.', { warn: true });
+  });
+}
 
 initShare(); // before any await, so the browser's install offer is caught
 
@@ -194,34 +203,4 @@ if (passkeysAvailable() || syncer.record()) {
   syncer.check();
   document.addEventListener('visibilitychange', () => syncer.syncNow({ keepalive: document.visibilityState === 'hidden' }));
   addEventListener('online', () => syncer.syncNow());
-}
-
-// Service worker: offline + update flow.
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  const hadController = !!navigator.serviceWorker.controller; // first visit: no reload on claim
-  let refreshedHere = false; // this tab's reader tapped Refresh: only this tab reloads by itself
-  navigator.serviceWorker.register('sw.js').then((reg) => {
-    const offer = (w) => showUpdate(() => { refreshedHere = true; w.postMessage('skipWaiting'); });
-    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w);
-      });
-    });
-  }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', controllerChange({
-    hadController, chosen: () => refreshedHere, reload: () => location.reload(), onOther: offerReload,
-  }));
-  navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data === 'incomplete') toast('Offline copy incomplete. It will retry next time.', { warn: true });
-  });
-}
-
-/** Another tab installed an update. Reload only when the reader taps Reload; ask first over unsaved text. */
-function offerReload() {
-  showUpdate(() => {
-    if (!typedText()) { location.reload(); return; }
-    showUpdate(() => location.reload(), { text: 'This page holds text that is not saved. Reload anyway? ', label: 'Reload' });
-  }, { text: 'A new version is ready. Reload when you are done. ', label: 'Reload' });
 }

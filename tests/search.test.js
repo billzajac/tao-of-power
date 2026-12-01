@@ -222,3 +222,24 @@ test('shipped index: a passage found by its bare title (no number) ranks first',
     assert.equal(searchResults(model, bare, index)[0][0], d, bare);
   }
 });
+
+test('a failed index refresh can retry online and preserves other readers’ cached pairs', async (t) => {
+  const deleted = [];
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: {
+    keys: async () => ['other-reader'], open: async () => ({ delete: async (path) => deleted.push(path) }),
+  } });
+  t.after(() => { if (saved) Object.defineProperty(globalThis, 'caches', saved); else delete globalThis.caches; });
+  let online = false;
+  const fetchFn = async (path, init) => {
+    const reload = init?.cache === 'reload';
+    if (reload && !online) throw new TypeError('offline');
+    const index = reload ? IX : { ...IX, vecsHash: '16fa09bc' };
+    return new Response(path.endsWith('.json') ? JSON.stringify(index) : new Int8Array([1, -2, 3, -4]));
+  };
+  const load = makeIndexLoader({ fetchFn });
+  await assert.rejects(load(), /offline/);
+  online = true;
+  assert.deepEqual([...(await load()).vecs], [1, -2, 3, -4]);
+  assert.deepEqual(deleted, []);
+});
