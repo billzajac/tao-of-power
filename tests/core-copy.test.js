@@ -1,3 +1,4 @@
+// app/js/deep.js is a byte-identical copy of book-of-changes app/js/core/deep.js.
 // app/js/search-core.js is a copy of book-of-changes app/js/core/search.js (in part) and the ranking of
 // app/js/core/search-view.js; the Library keeps the same copy (site/search/core.js). This test fails when
 // the copy drifts. Each check skips when the other folder is not here.
@@ -52,4 +53,12 @@ test('search-core.js: the same as the Library copy, after the header comment', (
   // The header is the comment up to the first blank line; it differs (each names its own folder).
   const body = (file) => readFileSync(file, 'utf8').split(/\n\n/).slice(1).join('\n\n');
   assert.equal(body(new URL('../app/js/search-core.js', import.meta.url)), body(libraryJs));
+});
+
+test('deep.js: byte-identical to book-of-changes app/js/core/deep.js', (t) => {
+  // The BGE branch's worktree first (until it merges), then the main checkout.
+  const source = ['../../book-of-changes-bge/app/js/core/deep.js', '../../book-of-changes/app/js/core/deep.js']
+    .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+  if (!source) return t.skip('book-of-changes deep.js is not here');
+  assert.ok(readFileSync(new URL('../app/js/deep.js', import.meta.url)).equals(readFileSync(source)), `app/js/deep.js differs from ${source.pathname}`);
 });

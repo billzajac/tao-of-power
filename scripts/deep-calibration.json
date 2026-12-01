@@ -1,0 +1,31 @@
+{
+ "note": "The off-topic filter's calibration (12 answerable, 12 unrelated), from the Library experiment eval/experiments/chapter-ranking/abstention-controls.json. Held-out controls stay in the Library eval.",
+ "answer": [
+  "How do I act when my friends pressure me?",
+  "I keep spending my energy on an argument that goes nowhere",
+  "What should a leader do when nobody trusts them?",
+  "How can I tell when to start something new?",
+  "I feel left out by the people around me",
+  "What does the ancient text say about caring for those in need?",
+  "I need the courage to admit I made a mistake",
+  "I have support but I am afraid to take the first step",
+  "What do the images of water and mountains teach?",
+  "When does patience turn into avoidance?",
+  "How can I stay grounded after a big success?",
+  "I am exhausted from always trying to be right"
+ ],
+ "empty": [
+  "How do I get a stain out of a cotton shirt?",
+  "How many minutes should I roast sweet potatoes?",
+  "What time does the hardware store close tonight?",
+  "Where can I renew my parking permit?",
+  "How do I install a printer on my laptop?",
+  "Who scored the most points in last night's basketball game?",
+  "How much is a train ticket to Chicago?",
+  "Why is my dishwasher leaking water?",
+  "What is the weight limit for a checked suitcase?",
+  "Can I put a glass bowl in my air fryer?",
+  "How do I transfer money between checking accounts?",
+  "What is the screen resolution of this tablet?"
+ ]
+}

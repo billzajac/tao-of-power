@@ -1,10 +1,11 @@
 /* Offline service worker. The precache block is written by scripts/build-precache.mjs. */
 importScripts('js/sw-range.js'); // taoRange: Range (206) answers for cached audio, and the recordings to keep
 // <precache>
-const VERSION = 'b916716ee3cb';
+const VERSION = '2d1283cce9d4';
 const ART_VERSION = '3cfa7432';
-const SEARCH_VERSION = '113b3dfe';
+const SEARCH_VERSION = '582c091c';
 const MODEL_VERSION = 'a31ada72';
+const BGE_VERSION = '0295ce0d94c263ed';
 const AUDIO_VERSION = 'a8506e97';
 const FILES = [
  "./",
@@ -295,6 +296,7 @@ const FILES = [
  "js/audio.js",
  "js/brush.js",
  "js/data.js",
+ "js/deep.js",
  "js/drafts.js",
  "js/draw.js",
  "js/journal.js",
@@ -305,6 +307,7 @@ const FILES = [
  "js/passage-query.js",
  "js/search-core.js",
  "js/search-count.js",
+ "js/search-deep.js",
  "js/search-labels.js",
  "js/search-load.js",
  "js/share-menu.js",
@@ -336,11 +339,13 @@ const ART_CACHE = `tao-art-${typeof ART_VERSION === 'string' ? ART_VERSION : 'de
 // The search model (4 MB) and index load the first time Search opens; versioned like art.
 const SEARCH_CACHE = `tao-search-${typeof SEARCH_VERSION === 'string' ? SEARCH_VERSION : 'dev'}`;
 const MODEL_CACHE = `tao-model-${typeof MODEL_VERSION === 'string' ? MODEL_VERSION : 'dev'}`;
+// Chapter search (model/bge/ and its runtime ort/, about 37 MB): loaded only after the reader taps Download.
+const BGE_CACHE = `tao-bge-${typeof BGE_VERSION === 'string' ? BGE_VERSION : 'dev'}`;
 const AUDIO_CACHE = `tao-audio-${typeof AUDIO_VERSION === 'string' ? AUDIO_VERSION : 'dev'}`;
 // Passage recordings (Listen). Not versioned: activate prunes files no longer named in data/listen.json.
 const LISTEN_CACHE = 'tao-listen';
-// Order matters: the first match wins, so '/audio/passages/' comes before '/audio/'.
-const LAZY = [['/art/', ART_CACHE], ['/model/', MODEL_CACHE], ['/data/search/', SEARCH_CACHE], ['/audio/passages/', LISTEN_CACHE], ['/audio/', AUDIO_CACHE]];
+// Order matters: the first match wins, so '/audio/passages/' comes before '/audio/', and '/model/bge/' before '/model/'.
+const LAZY = [['/art/', ART_CACHE], ['/model/bge/', BGE_CACHE], ['/ort/', BGE_CACHE], ['/model/', MODEL_CACHE], ['/data/search/', SEARCH_CACHE], ['/audio/passages/', LISTEN_CACHE], ['/audio/', AUDIO_CACHE]];
 
 // A surviving document keeps the lazy cache names it opened with. A navigation gets a new client ID.
 const WINDOW_CACHE = 'tao-windows';

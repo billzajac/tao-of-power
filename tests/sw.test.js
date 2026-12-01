@@ -42,7 +42,7 @@ function loadSw(fetchLog, { store = new Map(), src = read('app/sw.js'), clients 
   sandbox.importScripts = (...paths) => { for (const p of paths) vm.runInContext(read(`app/${p}`), ctx); };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(src, ctx);
-  const names = vm.runInContext('({ CACHE, MODEL_CACHE, SEARCH_CACHE, AUDIO_CACHE, ART_CACHE, LISTEN_CACHE })', ctx);
+  const names = vm.runInContext('({ CACHE, MODEL_CACHE, BGE_CACHE, SEARCH_CACHE, AUDIO_CACHE, ART_CACHE, LISTEN_CACHE })', ctx);
   const run = async (type, extra = {}) => { const waits = []; on[type]({ waitUntil: (p) => waits.push(p), ...extra }); await Promise.all(waits); };
   async function get(path, headers = {}, init = {}, clientId = '') {
     let answer = null;
@@ -130,7 +130,7 @@ test('open windows keep their lazy files across two releases and a worker restar
   const clients = [];
   const version = (n) => {
     const hash = String(n).repeat(8);
-    const src = read('app/sw.js').replace(/(const (?:MODEL|SEARCH|ART|AUDIO)_VERSION = ')[0-9a-f]+/g, (match, prefix) => prefix + hash);
+    const src = read('app/sw.js').replace(/(const (?:MODEL|BGE|SEARCH|ART|AUDIO)_VERSION = ')[0-9a-f]+/g, (match, prefix) => prefix + hash);
     return loadSw([], { store, clients, src, release: 'release-' + n });
   };
   const publish = async (n) => {
@@ -139,7 +139,7 @@ test('open windows keep their lazy files across two releases and a worker restar
     await worker.run('activate');
     return worker;
   };
-  const paths = ['/art/picture.jpg', '/model/model.bin', '/data/search/index.json', '/audio/ba1.mp3'];
+  const paths = ['/art/picture.jpg', '/model/model.bin', '/model/bge/model.000.bin', '/ort/ort.wasm.min.mjs', '/data/search/index.json', '/audio/ba1.mp3'];
   const file = async (worker, id, path, init) => (await worker.get(path, {}, init, id)).text();
   const content = (n, path) => `release-${n} ${ORIGIN}${path}`;
   const first = await publish(1);
@@ -164,8 +164,8 @@ test('open windows keep their lazy files across two releases and a worker restar
     await assert.rejects(file(restart, 'reloaded-B', path), /Failed to fetch/);
   }
   restart.setOnline(true);
-  assert.equal(await file(restart, 'A', paths[2], { cache: 'reload' }), content(3, paths[2]));
-  assert.equal(await file(restart, 'A', paths[2]), content(1, paths[2]), 'a reload cannot write new bytes into an old cache');
+  assert.equal(await file(restart, 'A', paths[4], { cache: 'reload' }), content(3, paths[4]));
+  assert.equal(await file(restart, 'A', paths[4]), content(1, paths[4]), 'a reload cannot write new bytes into an old cache');
   const missed = '/model/unseen.bin';
   assert.equal(await file(restart, 'A', missed), content(3, missed));
   assert.equal(store.get(first.names.MODEL_CACHE).has(ORIGIN + missed), false);
@@ -174,7 +174,7 @@ test('open windows keep their lazy files across two releases and a worker restar
   clients.splice(0, clients.length, { id: 'reloaded-B', url: ORIGIN + '/' });
   await publish(4);
   for (const old of [first, second]) {
-    for (const name of ['MODEL_CACHE', 'SEARCH_CACHE', 'ART_CACHE', 'AUDIO_CACHE']) assert.equal(store.has(old.names[name]), false);
+    for (const name of ['MODEL_CACHE', 'BGE_CACHE', 'SEARCH_CACHE', 'ART_CACHE', 'AUDIO_CACHE']) assert.equal(store.has(old.names[name]), false);
   }
 });
 

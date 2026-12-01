@@ -11,3 +11,7 @@ node_modules/
 update-check/
 .listen.lock
 .listen.lock.d/
+# Chapter search: the model chunks and the runtime are made by scripts/vendor-bge.mjs (CI too);
+# manifest.json and vocab.json are committed.
+app/model/bge/model.*.bin
+app/ort/

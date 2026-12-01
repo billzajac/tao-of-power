@@ -1,6 +1,9 @@
 # Deploy to Cloudflare on every push to main: tests, content check, then wrangler deploy.
 # Generated files (text.json, strokes, search index, sw.js) are committed, because `npm run build`
 # needs git-ignored sources. So CI does not build; it checks that the precache in sw.js is current.
+# Chapter search: the model chunks and the runtime are git-ignored. vendor-bge.mjs makes them from the pinned
+# model (Hugging Face, SHA-256 checked, cached between runs) and the pinned npm package, and checks them
+# against the committed manifest.json, before the tests and before the precache check.
 # The copyright guard skips in CI (the book files are git-ignored); local `npm run check` runs it.
 # Needs the repository secret CLOUDFLARE_API_TOKEN. Without it, the job says so and deploys nothing.
 name: Deploy
@@ -27,6 +30,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/bge-small-en-v1.5
+          key: bge-small-en-v1.5-ea104dac
+      - run: node scripts/vendor-bge.mjs
       - run: npm test
       - run: npm run check
       - name: sw.js precache is current

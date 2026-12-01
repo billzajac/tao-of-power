@@ -1,8 +1,10 @@
 // Search by idea: static-embedding similarity plus exact-word matches, all in the browser.
 import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
-import { MODEL, loadModel, searchResults } from '../search-core.js';
-import { makeIndexLoader } from '../search-load.js';
+import { MODEL, loadModel, searchResults, keywords, knowsAWord } from '../search-core.js';
+import { makeIndexLoader, makeDeepLoader } from '../search-load.js';
+import { searchDeep, DEEP_MB, DEEP_KEY } from '../search-deep.js';
+import { routeDeep, deepSupported } from '../deep.js';
 import { openGlossary } from '../notes.js';
 import { openItem } from './passage.js';
 import { libraryLinks } from './library.js';
@@ -12,6 +14,9 @@ import { makeSearchCounter } from '../search-count.js';
 let modelP = null;
 
 const loadIndex = makeIndexLoader();
+const fetchDeep = makeDeepLoader({ loadIndex });
+const deepWanted = () => { try { return localStorage.getItem(DEEP_KEY) === 'on'; } catch { return false; } };
+const wantDeep = () => { try { localStorage.setItem(DEEP_KEY, 'on'); } catch { /* private mode: this visit only */ } };
 
 function loadSearchModel() {
   modelP ||= Promise.all([
@@ -73,6 +78,33 @@ export async function searchView(initial = '') {
   // a label inside the first list would be read as one more result.
   const ideasLabel = h('h2', { class: 'results-label', text: 'Close in meaning', hidden: true });
   const ideasList = h('ol', { class: 'results', hidden: true });
+  // Chapter search: 'off' (not asked for), 'loading', 'ready', 'failed'. The card offers it under a query it can answer.
+  let deep = null;
+  let deepState = 'off';
+  let deepNote = '';
+  const chaptersLabel = h('h2', { class: 'results-label chapters', text: 'Closest chapters', hidden: true });
+  const deepCard = h('div', { class: 'deep-card', hidden: true });
+  const loadDeep = () => {
+    if (deepState === 'loading' || deepState === 'ready') return;
+    deepState = 'loading';
+    deepNote = 'Downloading search by meaning…';
+    const mb = (n) => Math.round(n / 1e6);
+    fetchDeep({ onBytes: (n, total) => { deepNote = `Downloading search by meaning: ${mb(n)} of ${mb(total)} MB`; drawCard(); } })
+      .then((ds) => { deep = ds; deepState = 'ready'; setTimeout(run, 0); })
+      .catch(() => { deepState = 'failed'; setTimeout(run, 0); });
+    drawCard();
+  };
+  let cardShown = false; // the last run: a query that chapter search can answer, without its results
+  const drawCard = () => {
+    deepCard.hidden = !cardShown;
+    if (!cardShown) return fill(deepCard);
+    if (deepState === 'loading') return fill(deepCard, h('p', { class: 'muted small', role: 'status', text: deepNote }));
+    const tryAgain = deepState === 'failed';
+    fill(deepCard,
+      h('p', { class: 'small', text: tryAgain ? 'Search by meaning could not load. Showing word matches.'
+        : `Search by meaning finds the closest chapters. It downloads once (about ${DEEP_MB} MB), then works offline.` }),
+      h('button', { type: 'button', class: 'chip', text: tryAgain ? 'Try again' : 'Download', onclick: () => { wantDeep(); loadDeep(); } }));
+  };
   const clearBtn = h('button', {
     type: 'button', class: 'search-clear', 'aria-label': 'Clear the search', hidden: !initial,
     onpointerdown: (e) => e.preventDefault(), // keep the focus (and the phone keyboard) in the box
@@ -88,7 +120,9 @@ export async function searchView(initial = '') {
     else if (!model) status.textContent = 'Loading meaning search (about 4 MB, once; then it works offline). Showing word matches for now.';
     else status.textContent = '';
   };
-  const run = () => {
+  let runs = 0; // each run takes the next number; a chapter search that comes back to an older one is dropped
+  const run = async () => {
+    const mine = ++runs;
     if (!input.isConnected || !location.hash.startsWith('#/search')) return; // the user has left Search
     const q = input.value.trim();
     history.replaceState(null, '', q ? `#/search?q=${encodeURIComponent(q)}` : '#/search');
@@ -97,10 +131,32 @@ export async function searchView(initial = '') {
     const scroll = reveal;
     reveal = false;
     fill(ideasList);
-    ideasList.hidden = ideasLabel.hidden = true;
+    ideasList.hidden = ideasLabel.hidden = chaptersLabel.hidden = true;
+    cardShown = false;
+    drawCard();
     if (!q) { fill(results); setStatus(); return; } // no "2 results" over an empty list
     if (!index) { fill(results); return; }
     const types = FILTERS.find(([k]) => k === filter)[2];
+    const routed = !types && routeDeep(q, index, { keywords, knowsAWord }, model);
+    let found = null;
+    if (routed && deep) {
+      try { found = await searchDeep(model, q, index, deep); } catch { deep = null; deepState = 'failed'; } // word search answers
+      if (mine !== runs || !input.isConnected) return; // a newer search ran meanwhile
+    }
+    if (found) {
+      const { mode, rows } = found;
+      chaptersLabel.hidden = !rows.length;
+      fill(results, ...rows.map(([d]) => resultRow(index.docs[d])));
+      if (!rows.length) results.append(h('li', { class: 'muted', text: 'Nothing close. Try other words, or fewer.' }));
+      status.textContent = mode === 'empty' ? 'No close matches.' : `${rows.length} chapter${rows.length === 1 ? '' : 's'}`;
+      if (scroll && rows.length) boxToTop(form);
+      return;
+    }
+    if (routed && deepSupported()) {
+      cardShown = true;
+      if (deepState === 'off' && deepWanted()) loadDeep();
+      drawCard();
+    }
     const shown = searchResults(model, q, index, { filter: types ? (d) => types.includes(index.docs[d].type) : null });
     const ideas = shown.filter(([, , exact]) => exact === false);
     fill(results, ...shown.filter(([, , exact]) => exact !== false).map(([d]) => resultRow(index.docs[d])));
@@ -132,6 +188,7 @@ export async function searchView(initial = '') {
     .catch(() => { status.textContent = 'The search index could not load. If you are offline, open Search once while online.'; });
   loadSearchModel().then((m) => { model = m; setTimeout(() => { setStatus(); run(); }, 0); })
     .catch(() => { if (index) status.textContent = 'Meaning search could not load; showing word matches only.'; });
+  if (deepWanted() && deepSupported()) loadDeep(); // asked for on an earlier visit: from the offline copy, or downloaded again
 
   // After route() has put the view on the page and focused it.
   setTimeout(() => {
@@ -146,7 +203,7 @@ export async function searchView(initial = '') {
     h('h1', { text: 'Search' }),
     h('p', { class: 'muted', text: 'Search by idea, not only by word: “letting go”, “grief”, “a ruler who taxes too much”. It looks through the passages, notes, questions, stories, art, and echoes. Everything runs on this device.' }),
     form,
-    chips, status, suggest, results, ideasLabel, ideasList);
+    chips, status, suggest, deepCard, chaptersLabel, results, ideasLabel, ideasList);
 }
 
 /** The clear button's glyph: a thin ×. */

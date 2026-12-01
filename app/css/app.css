@@ -568,6 +568,12 @@ button.crumb:active { color: var(--seal); }
 .search-clear[hidden] { display: none; }
 .results-label { margin: 0 0 .3rem; font: inherit; font-size: .9rem; font-weight: 400; color: var(--ink-3); letter-spacing: .04em; }
 .results-label[hidden], .results[hidden] { display: none; }
+/* The offer of chapter search (views/search.js): under a query it can answer, until the reader taps Download. */
+.deep-card { margin: .2rem 0 .8rem; padding: .6rem .75rem; border: 1px solid var(--rule); border-radius: 8px; }
+.deep-card[hidden] { display: none; }
+.deep-card p { margin: 0 0 .45rem; }
+.deep-card p:last-child { margin-bottom: 0; }
+.deep-card .chip { min-height: var(--tap); }
 .search-status { min-height: 1.2em; }
 .suggest .chip { margin: .2rem .2rem 0 0; }
 .results { list-style: none; padding: 0; margin: .5rem 0 2rem; }
