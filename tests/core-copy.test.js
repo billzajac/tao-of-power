@@ -56,8 +56,8 @@ test('search-core.js: the same as the Library copy, after the header comment', (
 });
 
 test('deep.js: byte-identical to book-of-changes app/js/core/deep.js', (t) => {
-  // The BGE branch's worktree first (until it merges), then the main checkout.
-  const source = ['../../book-of-changes-bge/app/js/core/deep.js', '../../book-of-changes/app/js/core/deep.js']
+  // The main checkout when it has deep.js, else the BGE branch's worktree (until it merges).
+  const source = ['../../book-of-changes/app/js/core/deep.js', '../../book-of-changes-bge/app/js/core/deep.js']
     .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
   if (!source) return t.skip('book-of-changes deep.js is not here');
   assert.ok(readFileSync(new URL('../app/js/deep.js', import.meta.url)).equals(readFileSync(source)), `app/js/deep.js differs from ${source.pathname}`);

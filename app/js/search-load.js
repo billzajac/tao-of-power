@@ -2,7 +2,7 @@
 // check of the two files are in search-core.js (loadIndex); this file fetches them. makeDeepLoader() fetches
 // chapter search (deep.js) after the reader asks for it.
 import { loadIndex, tokenize } from './search-core.js';
-import { loadChunks, makeEncoder, loadDeep } from './deep.js';
+import { loadChunks, makeEncoder, loadDeep, fnv } from './deep.js';
 
 /**
  * A loader for the index files. It loads once; a failed load is forgotten, so the next call tries again (for
@@ -33,34 +33,59 @@ export function makeIndexLoader({ fetchFn = (...a) => fetch(...a), forget, dir =
 }
 
 /**
- * Chapter search (deep.js), only after the reader asked for it: the runtime (ortDir), the model in chunks
- * (bgeDir/manifest.json), and the vectors of the index (dir deep.json + deep.bin). loadIndex: a loader of
- * makeIndexLoader(); the vectors must pair with the index.json it read. The returned function takes
- * { onBytes(n, total) } (the model download) and resolves to { encode, deep, direction }; a failed load is forgotten.
+ * Chapter search (deep.js), only after the reader asked for it. loadIndex: a loader of makeIndexLoader(); the
+ * vectors must pair with the index.json it read. Returns:
+ * - fetchDeep({ onBytes(n, total) }): the vectors of the index (dir deep.json + deep.bin), the runtime (ortDir),
+ *   and the model in chunks (bgeDir/manifest.json). The small files come first and are checked before any model
+ *   byte loads: a pair from another build is fetched once more from the server, and a site that turned chapter
+ *   search off rejects with code 'deep-off'. Resolves to { encode, deep, direction }; a failed load is forgotten.
+ * - resetDeep(): forget a loaded chapter search (after it failed on a query); the next fetchDeep() starts again.
+ * - deepCached(): true when this browser already holds the model (the service worker's cache), so a reader who
+ *   asked for it once gets it with no new download. False without CacheStorage.
+ * - deepFilesUsed(): the files fetchDeep() loaded (warmed after a first visit, as the search files are).
  */
 export function makeDeepLoader({ loadIndex: loadIx, fetchFn = (...a) => fetch(...a), dir = 'data/search/', ortDir = 'ort/', bgeDir = 'model/bge/' } = {}) {
-  const get = (path, as) => fetchFn(path).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r[as](); });
+  const get = (path, as, init) => fetchFn(path, init).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r[as](); });
+  const base = () => globalThis.document?.baseURI ?? globalThis.location?.href;
   let deepP = null;
-  return ({ onBytes = () => {} } = {}) => {
+  let files = [];
+  const fetchDeep = ({ onBytes = () => {} } = {}) => {
     deepP ||= (async () => {
       await loadIx();
       const raw = loadIx.raw();
-      // deep.json first: a site that turned chapter search off (or a pair from another build) costs no download.
-      const dj = await get(`${dir}deep.json`, 'json');
-      loadDeep(dj, new ArrayBuffer(0), raw, null, { header: true });
-      const base = globalThis.document?.baseURI ?? globalThis.location?.href;
-      const ort = await import(new URL(`${ortDir}ort.wasm.min.mjs`, base).href);
+      const pair = (init) => Promise.all([get(`${dir}deep.json`, 'json', init), get(`${dir}deep.bin`, 'arrayBuffer', init)])
+        .then(([dj, buf]) => { loadDeep(dj, buf, raw, null, { anyModel: true }); return [dj, buf]; });
+      const [dj, buf] = await pair().catch((e) => (e?.code === 'deep-mismatch' ? pair({ cache: 'reload' }) : Promise.reject(e)));
+      const manifest = await get(`${bgeDir}manifest.json`, 'json');
+      const deep = loadDeep(dj, buf, raw, manifest.sha256); // vectors of this model, before the 34 MB
+      const ort = await import(new URL(`${ortDir}ort.wasm.min.mjs`, base()).href);
       // Same origin only: without wasmPaths the runtime looks for its wasm next to its own URL or on a CDN.
-      ort.env.wasm.wasmPaths = new URL(ortDir, base).href;
+      ort.env.wasm.wasmPaths = new URL(ortDir, base()).href;
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.proxy = false;
-      const manifest = await get(`${bgeDir}manifest.json`, 'json');
+      const runtime = Object.keys(manifest.ort.files).map((f) => `${ortDir}${f}`);
+      files = [`${bgeDir}manifest.json`, `${bgeDir}${manifest.vocab.file}`, ...manifest.chunks.map((c) => `${bgeDir}${c.file}`), ...runtime, `${dir}deep.json`, `${dir}deep.bin`];
       const modelBytes = await loadChunks(manifest, (f) => get(`${bgeDir}${f}`, 'arrayBuffer'), (n) => onBytes(n, manifest.total));
-      const vocab = new Map((await get(`${bgeDir}${manifest.vocab.file}`, 'json')).map((t, i) => [t, i]));
+      const vocabText = await get(`${bgeDir}${manifest.vocab.file}`, 'text');
+      if (fnv(new TextEncoder().encode(vocabText)) !== manifest.vocab.fnv) throw Object.assign(new Error('vocab.json is not the one the manifest names'), { code: 'deep-mismatch' });
+      const vocab = new Map(JSON.parse(vocabText).map((t, i) => [t, i]));
       const enc = await makeEncoder(ort, modelBytes, vocab, tokenize);
-      const deep = loadDeep(dj, await get(`${dir}deep.bin`, 'arrayBuffer'), raw, manifest.sha256);
       return { encode: enc.encode, deep, direction: Float32Array.from(manifest.direction) };
     })().catch((e) => { deepP = null; throw e; });
     return deepP;
+  };
+  return {
+    fetchDeep,
+    resetDeep() { deepP = null; },
+    async deepCached() {
+      try {
+        const m = await caches.match(new URL(`${bgeDir}manifest.json`, base()).href);
+        if (!m) return false;
+        const manifest = await m.json();
+        for (const c of manifest.chunks) if (!(await caches.match(new URL(`${bgeDir}${c.file}`, base()).href))) return false;
+        return true;
+      } catch { return false; }
+    },
+    deepFilesUsed: () => files,
   };
 }

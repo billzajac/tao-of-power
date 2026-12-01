@@ -573,7 +573,8 @@ button.crumb:active { color: var(--seal); }
 .deep-card[hidden] { display: none; }
 .deep-card p { margin: 0 0 .45rem; }
 .deep-card p:last-child { margin-bottom: 0; }
-.deep-card .chip { min-height: var(--tap); }
+.deep-card .deep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
+.deep-card .deep-actions[hidden], .deep-card span[hidden] { display: none; }
 .search-status { min-height: 1.2em; }
 .suggest .chip { margin: .2rem .2rem 0 0; }
 .results { list-style: none; padding: 0; margin: .5rem 0 2rem; }

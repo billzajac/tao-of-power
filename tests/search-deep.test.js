@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModel, loadIndex, bytesHash } from '../app/js/search-core.js';
-import { DEEP_DIM, toInt8 } from '../app/js/deep.js';
+import { DEEP_DIM, toInt8, fnv } from '../app/js/deep.js';
 import { searchDeep } from '../app/js/search-deep.js';
 import { makeIndexLoader, makeDeepLoader } from '../app/js/search-load.js';
 
@@ -36,13 +36,38 @@ test('searchDeep: an off-topic question shows nothing; a filter, a quote, or no 
   assert.equal((await searchDeep(model, 'how can softness beat strength?', index, null)).mode, 'static');
 });
 
-test('makeDeepLoader: a deep.json of another index stops before the runtime and the model download', async () => {
+/** A fake server for the loader: path -> body; it notes each fetch and its init. */
+function server(extra) {
   const fetched = [];
-  const files = { 'data/search/index.json': ixJson, 'data/search/vecs.bin': vecs.buffer, 'data/search/deep.json': { v: 1, dim: DEEP_DIM, count: 3, vecsHash: 'other000', units: [78, 78, 17] } };
-  const fetchFn = async (path) => { fetched.push(path); return { ok: path in files, status: 404, json: async () => files[path], arrayBuffer: async () => files[path] }; };
+  const files = { 'data/search/index.json': ixJson, 'data/search/vecs.bin': vecs.buffer, ...extra };
+  const fetchFn = async (path, init) => { fetched.push([path, init?.cache ?? '']); const b = files[path]; return { ok: path in files, status: 404, json: async () => b, arrayBuffer: async () => b, text: async () => b }; };
   const loadIx = makeIndexLoader({ fetchFn });
-  const fetchDeep = makeDeepLoader({ loadIndex: loadIx, fetchFn });
+  return { fetched, loadIx, ...makeDeepLoader({ loadIndex: loadIx, fetchFn }) };
+}
+const deepBin = new Int8Array(3 * DEEP_DIM).buffer;
+const dj = { v: 1, dim: DEEP_DIM, count: 3, vecsHash: ixJson.vecsHash, deepHash: fnv(deepBin), modelSha: 'm1', units: [78, 78, 17], cutoff: 0.5, enabled: true };
+const noModel = (fetched) => !fetched.some(([p]) => p.startsWith('ort/') || /model\/bge\/model\./.test(p));
+
+test('makeDeepLoader: a pair of another index is fetched once more from the server, then refused before any model byte', async () => {
+  const { fetched, loadIx, fetchDeep } = server({ 'data/search/deep.json': { ...dj, vecsHash: 'other000' }, 'data/search/deep.bin': deepBin });
   await assert.rejects(fetchDeep(), (e) => e.code === 'deep-mismatch');
   assert.equal(loadIx.raw(), ixJson);
-  assert.ok(!fetched.some((p) => p.startsWith('model/') || p.startsWith('ort/')), fetched.join(' '));
+  assert.deepEqual(fetched.filter(([p]) => p === 'data/search/deep.json').map(([, c]) => c), ['', 'reload']);
+  assert.ok(noModel(fetched), fetched.join(' '));
+});
+
+test('makeDeepLoader: turned off rejects with deep-off; vectors of another model stop before the chunks', async () => {
+  const off = server({ 'data/search/deep.json': { ...dj, enabled: false }, 'data/search/deep.bin': deepBin });
+  await assert.rejects(off.fetchDeep(), (e) => e.code === 'deep-off');
+  assert.ok(noModel(off.fetched));
+  const other = server({ 'data/search/deep.json': dj, 'data/search/deep.bin': deepBin, 'model/bge/manifest.json': { sha256: 'm2', chunks: [] } });
+  await assert.rejects(other.fetchDeep(), (e) => e.code === 'deep-mismatch');
+  assert.ok(other.fetched.some(([p]) => p === 'model/bge/manifest.json'));
+  assert.ok(noModel(other.fetched), other.fetched.join(' '));
+});
+
+test('makeDeepLoader: deepCached is false without CacheStorage; nothing loaded, no files to warm', async () => {
+  const { deepCached, deepFilesUsed } = server({});
+  assert.equal(await deepCached(), false);
+  assert.deepEqual(deepFilesUsed(), []);
 });

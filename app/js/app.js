@@ -11,7 +11,7 @@ import { journalView } from './views/journal.js';
 import { browseView } from './views/browse.js';
 import { aboutView } from './views/about.js';
 import { howView } from './views/how.js';
-import { searchView } from './views/search.js';
+import { searchView, deepFilesUsed } from './views/search.js';
 import { galleryView, storiesView, cultureView } from './views/library.js';
 import { setGlossary, setRareGlyphs } from './notes.js';
 import { trackView } from './track.js';
@@ -24,6 +24,11 @@ if (location.protocol === 'https:' && navigator.serviceWorker) {
   if (!document.querySelector('script[src="js/start-sw-update.js"]')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
+  // A first visit may download passage search before the worker controls the page. Fetch those files again on
+  // the first claim, so the worker stores them for offline search.
+  if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {
+    for (const f of deepFilesUsed()) fetch(new URL(f, document.baseURI).href).catch(() => {});
+  }, { once: true });
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data === 'incomplete') toast('Offline copy incomplete. It will retry next time.', { warn: true });
   });

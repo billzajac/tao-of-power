@@ -9,9 +9,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEEP_DIM, QUERY_PREFIX, toInt8, deepUnit, gateCutoff, fnv,
+  DEEP_DIM, QUERY_PREFIX, MAX_IDS, toInt8, deepUnit, gateCutoff, fnv,
 } from '../app/js/deep.js';
 import { pinned, encoderFor, MODEL_ID, cacheDir } from './vendor-bge.mjs';
+import { tokenize, preTokenize, wordPiece } from '../app/js/search-core.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (s) => createHash('sha256').update(s).digest();
@@ -47,7 +48,8 @@ export async function buildDeep(dir, { log = console.log } = {}) {
   let encoded = 0, reused = 0;
   for (let d = 0; d < ix.count; d++) {
     if (!units[d]) continue;
-    const key = sha(modelSha + '\n' + ix.text[d]).toString('hex');
+    // The key holds what makes a row: the model, the token limit and the tokenizer's code, and the text.
+    const key = sha(`${modelSha}\n${MAX_IDS}\n${tokenize}${preTokenize}${wordPiece}\n${ix.text[d]}`).toString('hex');
     let row = cache.get(key);
     if (row) reused++;
     else { row = toInt8(await enc.encode(ix.text[d])); cache.set(key, row); encoded++; }

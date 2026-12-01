@@ -23,7 +23,8 @@ export function deepProblems(appDir = APP) {
     const bin = readFileSync(at('data/search/deep.bin'));
     const dj = JSON.parse(readFileSync(at('data/search/deep.json'), 'utf8'));
     const ix = JSON.parse(readFileSync(at('data/search/index.json'), 'utf8'));
-    loadDeep(dj, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), ix, manifest.sha256);
+    // Turned off (the kill switch) is not a problem: the pair is still checked, as if it were on.
+    loadDeep({ ...dj, enabled: true }, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), ix, manifest.sha256);
     if (dj.enabled === false) out.push('note: chapter search is turned off (deep.json enabled:false)');
   } catch (e) { out.push(`${e.message}: run npm run build`); }
   return out;

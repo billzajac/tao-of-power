@@ -27,3 +27,5 @@ export async function searchDeep(model, q, index, ds, { filter = null, limit = M
 export const DEEP_MB = 37;
 /** localStorage: 'on' once the reader asked for chapter search; it then loads on its own. */
 export const DEEP_KEY = 'search.deep';
+/** What Tao calls chapter search and its units, on the Search page. */
+export const DEEP_WORDS = { name: 'Passage search', many: 'passages' };

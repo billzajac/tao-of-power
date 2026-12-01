@@ -82,8 +82,13 @@ export function unitOfKey(key) {
 /** A doc takes part when its text has a lowercase ASCII letter (English) and it belongs to one chapter. */
 export const deepUnit = (doc, text) => (/[a-z]/.test(text) ? unitOfKey(doc.key) : 0);
 
-/** The words of the query for the exact-text test: lower case, a final ? ! or . dropped. */
-const plain = (q) => String(q).trim().toLowerCase().replace(/[?!.]$/, '');
+/**
+ * The query as the index texts are written, for the exact-text test: lower case without accents, curly quotes
+ * made straight (a phone types ’), quotes around it and a final ? ! or . dropped, runs of spaces made one.
+ */
+const plain = (q) => String(q).toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '')
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim()
+  .replace(/^["']+|["']+$/g, '').replace(/[?!.]$/, '').trim();
 
 /**
  * True when chapter search answers query q in corpus idx ({ texts, names } of loadIndex, or of the merged
@@ -95,7 +100,9 @@ export function routeDeep(q, idx, s, model) {
   if (!model || !/[a-z]/i.test(q) || s.keywords(q).length < 2 || !s.knowsAWord(model, q)) return false;
   const p = plain(q);
   if (!p) return false;
-  return !idx.texts.some((t) => t.includes(p)) && !idx.names.some((n) => n.includes(p));
+  // names[d] holds the word form of each name of doc d (search.js loadIndex): equal to the query's words.
+  const words = (p.match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+  return !idx.texts.some((t) => t.includes(p)) && !idx.names.some((n) => n.includes(words));
 }
 
 /** Dot product of float query qv with int8 row d of vecs, scaled back to a cosine. */
@@ -137,7 +144,9 @@ export function chapterRank(qv, deep, { filter } = {}) {
  */
 export function mergeChapters(lists, { limit = DEEP_LIMIT, reserved = DEEP_RESERVED } = {}) {
   const all = lists.flatMap(([, rows]) => rows).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
-  const keep = new Set(lists.flatMap(([, rows]) => rows.slice(0, reserved).map((r) => r[0])));
+  // With many books the reserves alone would pass the limit: each keeps its share at most (as searchAll does).
+  const most = Math.min(reserved, Math.floor(limit / Math.max(1, lists.length)));
+  const keep = new Set(lists.flatMap(([, rows]) => rows.slice(0, most).map((r) => r[0])));
   for (const r of all) {
     if (keep.size >= limit) break;
     keep.add(r[0]);
@@ -183,8 +192,9 @@ export function gateAccepts(qv, direction, best, cutoff) {
 }
 
 /**
- * True when this browser can run the model: WebAssembly with SIMD (the runtime's wasm needs it) and a CSP that
- * allows compiling it. Checked before the offer, so a reader is never asked to download what cannot run.
+ * True when this browser can run the model: WebAssembly with SIMD (the runtime's wasm needs it). Checked before
+ * the offer, so a reader is never asked to download what cannot run. (A CSP without 'wasm-unsafe-eval' still
+ * fails later, at compile time; the page then shows word matches.)
  */
 export function deepSupported() {
   try {
@@ -201,17 +211,18 @@ export function fnv(buf) {
   return x.toString(16).padStart(8, '0');
 }
 
-const mismatch = (message) => Object.assign(new Error(`deep search: ${message}`), { code: 'deep-mismatch' });
+const mismatch = (message, code = 'deep-mismatch') => Object.assign(new Error(`deep search: ${message}`), { code });
 
 /**
  * The deep data of a book, from deep.json (dj), the ArrayBuffer of deep.bin, the book's index.json (ix), and the
  * SHA-256 of the model that encodes the queries (manifest.sha256). Throws (code 'deep-mismatch') when it is
- * turned off, from another index build or another model, or not its own vectors. header: check deep.json only.
+ * from another index build or another model, or not its own vectors; (code 'deep-off') when the site turned it
+ * off. header: check deep.json only. anyModel: skip the model check (before the manifest is known).
  */
-export function loadDeep(dj, buf, ix, modelSha, { header = false } = {}) {
+export function loadDeep(dj, buf, ix, modelSha, { header = false, anyModel = header } = {}) {
   if (dj?.v !== 1) throw mismatch('unknown version');
-  if (modelSha && dj.modelSha !== modelSha) throw mismatch('built with another model');
-  if (dj.enabled === false) throw mismatch('turned off');
+  if (dj.enabled === false) throw mismatch('turned off', 'deep-off');
+  if (!anyModel && (!modelSha || dj.modelSha !== modelSha)) throw mismatch('built with another model');
   if (dj.vecsHash !== ix.vecsHash || dj.count !== ix.count || dj.units?.length !== ix.count) throw mismatch('not built with this index');
   if (dj.dim !== DEEP_DIM) throw mismatch(`dim ${dj.dim}`);
   if (header) return null; // deep.json alone, before any download

@@ -3,7 +3,7 @@ import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
 import { MODEL, loadModel, searchResults, keywords, knowsAWord } from '../search-core.js';
 import { makeIndexLoader, makeDeepLoader } from '../search-load.js';
-import { searchDeep, DEEP_MB, DEEP_KEY } from '../search-deep.js';
+import { searchDeep, DEEP_MB, DEEP_KEY, DEEP_WORDS } from '../search-deep.js';
 import { routeDeep, deepSupported } from '../deep.js';
 import { openGlossary } from '../notes.js';
 import { openItem } from './passage.js';
@@ -14,7 +14,9 @@ import { makeSearchCounter } from '../search-count.js';
 let modelP = null;
 
 const loadIndex = makeIndexLoader();
-const fetchDeep = makeDeepLoader({ loadIndex });
+const { fetchDeep, resetDeep, deepCached, deepFilesUsed } = makeDeepLoader({ loadIndex });
+/** The passage-search files this page loaded: app.js fetches them again when the worker first takes control. */
+export { deepFilesUsed };
 const deepWanted = () => { try { return localStorage.getItem(DEEP_KEY) === 'on'; } catch { return false; } };
 const wantDeep = () => { try { localStorage.setItem(DEEP_KEY, 'on'); } catch { /* private mode: this visit only */ } };
 
@@ -78,33 +80,56 @@ export async function searchView(initial = '') {
   // a label inside the first list would be read as one more result.
   const ideasLabel = h('h2', { class: 'results-label', text: 'Close in meaning', hidden: true });
   const ideasList = h('ol', { class: 'results', hidden: true });
-  // Chapter search: 'off' (not asked for), 'loading', 'ready', 'failed'. The card offers it under a query it can answer.
+  // Passage search (chapter search in deep.js). state: 'off' (not asked for, or asked on an earlier visit and no
+  // longer cached), 'loading', 'ready', 'failed', 'declined' (Not now, this visit), 'unavailable' (the site turned
+  // it off, or the browser cannot run it). The card offers it under a query it can answer. Its message is one live
+  // region, kept for the whole page, so a screen reader hears each change; focus moves to it after the tap.
+  const { name: deepName, many: deepMany } = DEEP_WORDS;
   let deep = null;
-  let deepState = 'off';
-  let deepNote = '';
-  const chaptersLabel = h('h2', { class: 'results-label chapters', text: 'Closest chapters', hidden: true });
-  const deepCard = h('div', { class: 'deep-card', hidden: true });
-  const loadDeep = () => {
-    if (deepState === 'loading' || deepState === 'ready') return;
-    deepState = 'loading';
-    deepNote = 'Downloading search by meaning…';
-    const mb = (n) => Math.round(n / 1e6);
-    fetchDeep({ onBytes: (n, total) => { deepNote = `Downloading search by meaning: ${mb(n)} of ${mb(total)} MB`; drawCard(); } })
-      .then((ds) => { deep = ds; deepState = 'ready'; setTimeout(run, 0); })
-      .catch(() => { deepState = 'failed'; setTimeout(run, 0); });
-    drawCard();
-  };
-  let cardShown = false; // the last run: a query that chapter search can answer, without its results
+  let deepState = deepSupported() ? 'off' : 'unavailable';
+  let again = false; // asked for on an earlier visit, and the browser no longer holds it
+  let cardShown = false; // the last run: a query that passage search can answer, without its results
+  const chaptersLabel = h('h2', { class: 'results-label chapters', text: `Closest ${deepMany}`, hidden: true });
+  const cardMsg = h('p', { class: 'small', role: 'status', 'aria-live': 'polite', tabindex: '-1' });
+  const cardProgress = h('span', { class: 'muted small', 'aria-hidden': 'true' });
+  const cardButton = h('button', { type: 'button', class: 'btn', onclick: () => { wantDeep(); loadDeep({ focus: true }); } });
+  const cardLater = h('button', { type: 'button', class: 'btn quiet', text: 'Not now', onclick: () => { deepState = 'declined'; cardShown = false; drawCard(); input.focus(); } });
+  const cardActions = h('p', { class: 'deep-actions' }, cardButton, cardLater);
+  const deepCard = h('div', { class: 'deep-card', hidden: true }, cardMsg, cardProgress, cardActions);
+  const say = (text) => { if (cardMsg.textContent !== text) cardMsg.textContent = text; };
   const drawCard = () => {
-    deepCard.hidden = !cardShown;
-    if (!cardShown) return fill(deepCard);
-    if (deepState === 'loading') return fill(deepCard, h('p', { class: 'muted small', role: 'status', text: deepNote }));
-    const tryAgain = deepState === 'failed';
-    fill(deepCard,
-      h('p', { class: 'small', text: tryAgain ? 'Search by meaning could not load. Showing word matches.'
-        : `Search by meaning finds the closest chapters. It downloads once (about ${DEEP_MB} MB), then works offline.` }),
-      h('button', { type: 'button', class: 'chip', text: tryAgain ? 'Try again' : 'Download', onclick: () => { wantDeep(); loadDeep(); } }));
+    const show = cardShown && ['off', 'loading', 'failed'].includes(deepState);
+    deepCard.hidden = !show;
+    if (!show) return;
+    cardProgress.hidden = deepState !== 'loading';
+    cardActions.hidden = deepState === 'loading';
+    if (deepState === 'loading') return;
+    if (deepState === 'failed') {
+      say(`${deepName} could not load. Showing word matches.`);
+      cardButton.textContent = 'Try again';
+      return;
+    }
+    say(again ? `${deepName} needs to download again (about ${DEEP_MB} MB; Wi-Fi is best).`
+      : `${deepName} finds the ${deepMany} closest to your question. It downloads once (about ${DEEP_MB} MB; Wi-Fi is best), then works offline.`);
+    cardButton.textContent = `Download (${DEEP_MB} MB)`;
   };
+  const loadDeep = ({ focus = false } = {}) => {
+    if (deepState === 'loading' || deepState === 'ready' || deepState === 'unavailable') return;
+    deepState = 'loading';
+    say(`Downloading ${deepName.toLowerCase()}…`);
+    cardProgress.textContent = '';
+    drawCard();
+    if (focus) cardMsg.focus();
+    fetchDeep({ onBytes: (n, total) => { cardProgress.textContent = ` ${Math.round((100 * n) / total)} %`; } })
+      .then((ds) => { deep = ds; deepState = 'ready'; announced = false; setTimeout(run, 0); })
+      .catch((e) => {
+        deepState = e?.code === 'deep-off' ? 'unavailable' : 'failed';
+        drawCard();
+        if (deepState === 'failed' && focus) cardButton.focus();
+        setTimeout(run, 0);
+      });
+  };
+  let announced = false; // the status said once that passage search is on
   const clearBtn = h('button', {
     type: 'button', class: 'search-clear', 'aria-label': 'Clear the search', hidden: !initial,
     onpointerdown: (e) => e.preventDefault(), // keep the focus (and the phone keyboard) in the box
@@ -140,21 +165,29 @@ export async function searchView(initial = '') {
     const routed = !types && routeDeep(q, index, { keywords, knowsAWord }, model);
     let found = null;
     if (routed && deep) {
-      try { found = await searchDeep(model, q, index, deep); } catch { deep = null; deepState = 'failed'; } // word search answers
+      try { found = await searchDeep(model, q, index, deep); } catch {
+        deep = null; deepState = 'failed'; resetDeep(); // word search answers; Try again loads it afresh
+      }
       if (mine !== runs || !input.isConnected) return; // a newer search ran meanwhile
     }
     if (found) {
-      const { mode, rows } = found;
+      const { rows } = found;
       chaptersLabel.hidden = !rows.length;
       fill(results, ...rows.map(([d]) => resultRow(index.docs[d])));
       if (!rows.length) results.append(h('li', { class: 'muted', text: 'Nothing close. Try other words, or fewer.' }));
-      status.textContent = mode === 'empty' ? 'No close matches.' : `${rows.length} chapter${rows.length === 1 ? '' : 's'}`;
+      const count = `${rows.length} closest ${deepMany}`;
+      // The first time, say why the list changed: these are passages now, not single notes.
+      status.textContent = !rows.length ? 'No close matches.' : announced ? `The ${count}.` : `${deepName} is on: the ${count}.`;
+      if (rows.length) announced = true;
       if (scroll && rows.length) boxToTop(form);
       return;
     }
-    if (routed && deepSupported()) {
+    if (routed) {
       cardShown = true;
-      if (deepState === 'off' && deepWanted()) loadDeep();
+      if (deepState === 'off' && deepWanted()) {
+        // Asked for on an earlier visit: load it when the browser still holds it; else ask again before 37 MB.
+        deepCached().then((cached) => { if (cached && deepState === 'off') loadDeep(); else { again = true; drawCard(); } });
+      }
       drawCard();
     }
     const shown = searchResults(model, q, index, { filter: types ? (d) => types.includes(index.docs[d].type) : null });
@@ -188,7 +221,6 @@ export async function searchView(initial = '') {
     .catch(() => { status.textContent = 'The search index could not load. If you are offline, open Search once while online.'; });
   loadSearchModel().then((m) => { model = m; setTimeout(() => { setStatus(); run(); }, 0); })
     .catch(() => { if (index) status.textContent = 'Meaning search could not load; showing word matches only.'; });
-  if (deepWanted() && deepSupported()) loadDeep(); // asked for on an earlier visit: from the offline copy, or downloaded again
 
   // After route() has put the view on the page and focused it.
   setTimeout(() => {
