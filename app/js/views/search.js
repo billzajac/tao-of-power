@@ -165,10 +165,11 @@ export async function searchView(initial = '') {
     const routed = !types && routeDeep(q, index, { keywords, knowsAWord }, model);
     let found = null;
     if (routed && deep) {
-      try { found = await searchDeep(model, q, index, deep); } catch {
-        deep = null; deepState = 'failed'; resetDeep(); // word search answers; Try again loads it afresh
-      }
-      if (mine !== runs || !input.isConnected) return; // a newer search ran meanwhile
+      const used = deep;
+      let broke = false;
+      try { found = await searchDeep(model, q, index, used); } catch { broke = true; }
+      if (mine !== runs || !input.isConnected) return; // a newer search ran meanwhile: it decides
+      if (broke && deep === used) { deep = null; deepState = 'failed'; resetDeep(); } // word search answers; Try again loads it afresh
     }
     if (found) {
       const { rows } = found;

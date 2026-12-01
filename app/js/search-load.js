@@ -49,22 +49,25 @@ export function makeDeepLoader({ loadIndex: loadIx, fetchFn = (...a) => fetch(..
   const base = () => globalThis.document?.baseURI ?? globalThis.location?.href;
   let deepP = null;
   let files = [];
+  let tries = 0; // a failed wasm start stays failed in its module: a new try imports a new copy
   const fetchDeep = ({ onBytes = () => {} } = {}) => {
     deepP ||= (async () => {
       await loadIx();
       const raw = loadIx.raw();
+      const manifest = await get(`${bgeDir}manifest.json`, 'json');
+      // The files to fetch again when the worker first takes control (app.js), known before any of them loads.
+      const runtime = Object.keys(manifest.ort.files).map((f) => `${ortDir}${f}`);
+      files = [`${bgeDir}manifest.json`, `${bgeDir}${manifest.vocab.file}`, ...manifest.chunks.map((c) => `${bgeDir}${c.file}`), ...runtime, `${dir}deep.json`, `${dir}deep.bin`];
       const pair = (init) => Promise.all([get(`${dir}deep.json`, 'json', init), get(`${dir}deep.bin`, 'arrayBuffer', init)])
         .then(([dj, buf]) => { loadDeep(dj, buf, raw, null, { anyModel: true }); return [dj, buf]; });
       const [dj, buf] = await pair().catch((e) => (e?.code === 'deep-mismatch' ? pair({ cache: 'reload' }) : Promise.reject(e)));
-      const manifest = await get(`${bgeDir}manifest.json`, 'json');
       const deep = loadDeep(dj, buf, raw, manifest.sha256); // vectors of this model, before the 34 MB
-      const ort = await import(new URL(`${ortDir}ort.wasm.min.mjs`, base()).href);
+      const n = tries++;
+      const ort = await import(new URL(`${ortDir}ort.wasm.min.mjs${n ? `?try=${n}` : ''}`, base()).href);
       // Same origin only: without wasmPaths the runtime looks for its wasm next to its own URL or on a CDN.
       ort.env.wasm.wasmPaths = new URL(ortDir, base()).href;
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.proxy = false;
-      const runtime = Object.keys(manifest.ort.files).map((f) => `${ortDir}${f}`);
-      files = [`${bgeDir}manifest.json`, `${bgeDir}${manifest.vocab.file}`, ...manifest.chunks.map((c) => `${bgeDir}${c.file}`), ...runtime, `${dir}deep.json`, `${dir}deep.bin`];
       const modelBytes = await loadChunks(manifest, (f) => get(`${bgeDir}${f}`, 'arrayBuffer'), (n) => onBytes(n, manifest.total));
       const vocabText = await get(`${bgeDir}${manifest.vocab.file}`, 'text');
       if (fnv(new TextEncoder().encode(vocabText)) !== manifest.vocab.fnv) throw Object.assign(new Error('vocab.json is not the one the manifest names'), { code: 'deep-mismatch' });

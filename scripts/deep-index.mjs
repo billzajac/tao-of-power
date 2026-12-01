@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEEP_DIM, QUERY_PREFIX, MAX_IDS, toInt8, deepUnit, gateCutoff, fnv,
+  DEEP_DIM, QUERY_PREFIX, MAX_IDS, toInt8, deepUnit, gateCutoff, fnv, textHash,
 } from '../app/js/deep.js';
 import { pinned, encoderFor, MODEL_ID, cacheDir } from './vendor-bge.mjs';
 import { tokenize, preTokenize, wordPiece } from '../app/js/search-core.js';
@@ -68,7 +68,7 @@ export async function buildDeep(dir, { log = console.log } = {}) {
   const bytes = Buffer.from(vecs.buffer);
   writeFileSync(join(dir, 'deep.bin'), bytes);
   const dj = {
-    v: 1, model: MODEL_ID, modelSha, dim: DEEP_DIM, count: ix.count, vecsHash: ix.vecsHash, deepHash: fnv(bytes),
+    v: 1, model: MODEL_ID, modelSha, dim: DEEP_DIM, count: ix.count, vecsHash: ix.vecsHash, textHash: textHash(ix), deepHash: fnv(bytes),
     cutoff, enabled, units,
   };
   writeFileSync(join(dir, 'deep.json'), `${JSON.stringify(dj)}\n`);

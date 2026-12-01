@@ -211,6 +211,16 @@ export function fnv(buf) {
   return x.toString(16).padStart(8, '0');
 }
 
+/**
+ * A hash of what the vectors were made from: each doc's chapter and text, in order (index.json docs and text).
+ * vecsHash alone is not enough: the static vector of a text is a mean of its tokens, so two orders of the same
+ * words ("fear follows hope", "hope follows fear") give the same bytes.
+ */
+export function textHash(ix) {
+  const parts = ix.text.map((t, d) => `${unitOfKey(ix.docs[d]?.key)}\t${t}`);
+  return fnv(new TextEncoder().encode(parts.join('\n')));
+}
+
 const mismatch = (message, code = 'deep-mismatch') => Object.assign(new Error(`deep search: ${message}`), { code });
 
 /**
@@ -224,6 +234,7 @@ export function loadDeep(dj, buf, ix, modelSha, { header = false, anyModel = hea
   if (dj.enabled === false) throw mismatch('turned off', 'deep-off');
   if (!anyModel && (!modelSha || dj.modelSha !== modelSha)) throw mismatch('built with another model');
   if (dj.vecsHash !== ix.vecsHash || dj.count !== ix.count || dj.units?.length !== ix.count) throw mismatch('not built with this index');
+  if (dj.textHash !== textHash(ix)) throw mismatch('not built from these texts');
   if (dj.dim !== DEEP_DIM) throw mismatch(`dim ${dj.dim}`);
   if (header) return null; // deep.json alone, before any download
   const vecs = new Int8Array(buf);
