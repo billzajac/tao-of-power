@@ -2,9 +2,10 @@
 import { h, fill, tetragram, lineNames, fmtDate, toast, keepAboveKeyboard } from '../ui.js';
 import { linesFor } from '../draw.js';
 import { getPassage, getLexicon, getArt, getEchoes, getWing, getCulture } from '../data.js';
-import { openSheet } from '../sheet.js';
+import { openSheet, closeAll, sheetOpen } from '../sheet.js';
 import { rich, openChar, hanify, linkRefs, openNote } from '../notes.js';
-import { isHan, passageChars, segmentsFor, plainLine, wordsOf } from '../markup.js';
+import { isHan, passageChars, segmentsFor, plainLine, wordsOf, zhClauses, CLAUSE_END } from '../markup.js';
+import { alignTo, blink, focusQuiet } from '../trail.js';
 import { planLine, wrapWords, wordCell } from '../words.js';
 import { state } from '../app.js';
 import { syncCard } from './sync-ui.js';
@@ -19,10 +20,11 @@ import { listenRow, followTarget, followAllowed, gestureLive, pageFollowDelta, p
 import { openInYouTubeApp } from '../applink.js';
 import { hasItem, isPassageHash } from '../passage-query.js';
 
-// Small forms (﹕ ﹗) occur in the source text too; they end a clause like the normal marks.
-const CLAUSE_END = new Set(['，', '；', '。', '：', '！', '？', ',', '﹕', '﹗']);
 // Opening quotes belong to the character after them, so a column never ends with one.
 const OPENERS = new Set(['「', '『']);
+// The English line → Chinese clause map, fetched once (scripts/build-zh-lines.mjs).
+let alignP = null;
+const getAlign = () => (alignP ||= fetch('data/zh-lines.json').then((r) => (r.ok ? r.json() : null)).catch(() => { alignP = null; return null; }));
 const LAYOUT_KEY = 'tao.colLayout';
 const getLayout = () => { try { return localStorage.getItem(LAYOUT_KEY) === 'printed' ? 'printed' : 'lines'; } catch { return 'lines'; } };
 
@@ -97,12 +99,16 @@ export async function passageView(n, drawId, item = null) {
   let left = false; // the route changed: add no window listeners after this
   addEventListener('hashchange', () => { left = true; }, { once: true });
 
+  // English → Chinese (set once the column is built): show the clauses that rendering line i reads.
+  let showLine = () => {};
   // Rendering
+  let r = null;
   if (p) {
-    const r = h('div', { class: 'rendering' });
+    r = h('div', { class: 'rendering' });
     const lineEls = []; // the non-empty lines, in order
     for (const [i, line] of p.rendering.entries()) {
-      const el = line.trim() === '' ? h('p', { class: 'gap' }) : rich(line, ctx, { block: true });
+      // A note opened from this line offers "Show this line in the Chinese" (lines with no plain words, keyboards).
+      const el = line.trim() === '' ? h('p', { class: 'gap' }) : rich(line, { ...ctx, showLine: () => showLine(i) }, { block: true });
       if (!el.classList.contains('gap')) { lineEls.push(el); el.dataset.mark = `line:${i}`; }
       r.append(el);
     }
@@ -111,7 +117,18 @@ export async function passageView(n, drawId, item = null) {
       const rec = m?.en?.[n];
       if (rec && !left) englishRow(n, p.rendering, r, lineEls, rec);
     }).catch((e) => console.error(e)); // no English row
-    root.append(tabBar = h('p', { class: 'muted small tab-hint' }, h('span', { text: 'Tap an underlined phrase or any Chinese character to look deeper.' })));
+    root.append(tabBar = h('p', { class: 'muted small tab-hint' }, h('span', { text: 'Tap an underlined phrase or any Chinese character to look deeper. Tap a line to see it in the Chinese.' })));
+    // A tap on a line's plain words (not a note, a character, or a selection; not the end of a scroll).
+    let lastScroll = 0;
+    const onScroll = () => { lastScroll = Date.now(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('hashchange', () => removeEventListener('scroll', onScroll), { once: true });
+    r.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.target.closest('button, a') || Date.now() - lastScroll < 300) return;
+      if (String(globalThis.getSelection?.() || '').trim()) return;
+      const line = e.target.closest('[data-mark^="line:"]');
+      if (line) showLine(Number(line.dataset.mark.slice(5)));
+    });
   } else {
     root.append(h('div', { class: 'pending' },
       h('p', { text: 'The new rendering and notes for this passage are still being written. The Chinese and Legge’s 1891 translation are below; tap any character.' })));
@@ -236,6 +253,50 @@ export async function passageView(n, drawId, item = null) {
   })));
   drawLayout();
   toRight();
+
+  // English → Chinese: the clauses a rendering line reads (app/data/zh-lines.json), shown in the column. The
+  // column's clauses must be the ones the map counts (zhClauses), or this stays off for the page.
+  const clauseEls = [...col.querySelectorAll('.clause')];
+  clauseEls.forEach((c, k) => { c.dataset.clause = String(k); });
+  const clausesOk = clauseEls.length === zhClauses(segments).length;
+  if (!clausesOk) console.error(`passage ${n}: column and zhClauses disagree`);
+  let chip = null, chipSeen = null;
+  const dropChip = () => { chip?.remove(); chipSeen?.disconnect(); chip = chipSeen = null; };
+  addEventListener('hashchange', dropChip, { once: true });
+  // "Back to the English": stays until it is used, the line is on screen again, or the page changes.
+  const backChip = (lineEl) => {
+    dropChip();
+    if (!lineEl) return;
+    chip = h('button', {
+      type: 'button', class: 'back-chip', text: '↑ Back to the English',
+      onclick: () => { dropChip(); alignTo(lineEl, null); blink(lineEl); lineEl.tabIndex = -1; focusQuiet(lineEl); },
+    });
+    document.body.append(chip);
+    if ('IntersectionObserver' in window) {
+      chipSeen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) dropChip(); }, { threshold: 0.6 });
+      chipSeen.observe(lineEl);
+    }
+  };
+  showLine = async (i) => {
+    if (!clausesOk) return;
+    const l = (await getAlign())?.passages?.[n]?.lines?.[i];
+    if (!l || !colBox.isConnected) return;
+    if (sheetOpen()) closeAll({ leaving: true }); // from a note: the column is the place to go now
+    const els = clauseEls.slice(l.c[0], l.c[1] + 1);
+    touched = true; // the column stays where this puts it
+    const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollBy(0, colBox.getBoundingClientRect().top - bar - 12);
+    const c0 = els[0].getBoundingClientRect(), box = colWrap.getBoundingClientRect();
+    colWrap.scrollLeft += c0.left + c0.width / 2 - (box.left + box.width / 2);
+    updateMore();
+    for (const el of els) blink(el);
+    const hot = l.hot.map((k) => hanButtons[k]).filter(Boolean);
+    for (const b of hot) b.classList.add('trail-hot');
+    setTimeout(() => { for (const b of hot) b.classList.remove('trail-hot'); }, 2400);
+    focusQuiet(els[0].querySelector('button.han'));
+    track('zhline', n);
+    backChip(r?.querySelector(`[data-mark="line:${i}"]`));
+  };
   // The Listen row, right under the column, once the manifest says this passage is recorded.
   if (listenOk) manifest.then((m) => {
     const rec = m?.zh?.[n];

@@ -248,9 +248,11 @@ export function openNote(id, ctx, { passage } = {}) {
     title: n.title,
     build: () => {
       const box = h('div', {});
-      for (const para of String(n.body).split(/\n{2,}/)) box.append(rich(para, ctx, { block: true }));
-      if (n.src?.length) box.append(h('p', { class: 'src' }, 'Sources: ', glossify(n.src.join('; '), { ...ctx, glossSeen: new Set() })));
+      const inner = { ...ctx, showLine: null }; // a note opened from this note is not on the line
+      for (const para of String(n.body).split(/\n{2,}/)) box.append(rich(para, inner, { block: true }));
+      if (n.src?.length) box.append(h('p', { class: 'src' }, 'Sources: ', glossify(n.src.join('; '), { ...inner, glossSeen: new Set() })));
       if (passage) box.append(h('p', { class: 'links' }, h('a', { href: `#/p/${passage}`, text: `Passage ${passage}` })));
+      if (ctx.showLine) box.append(h('p', { class: 'links' }, h('button', { class: 'btn quiet small-btn', type: 'button', text: 'Show this line in the Chinese', onclick: ctx.showLine })));
       return box;
     },
   });

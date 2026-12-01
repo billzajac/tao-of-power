@@ -2,7 +2,8 @@
 // Usage: node scripts/check-content.mjs [--all]   (--all requires all 81 passages)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { hanOnly } from './normalize.mjs';
-import { noteIds, isHan } from '../app/js/markup.js';
+import { noteIds, isHan, segmentsFor, zhClauses } from '../app/js/markup.js';
+import { alignHash } from './zh-lines.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => JSON.parse(readFileSync(new URL(p, root)));
@@ -43,6 +44,8 @@ for (const [c, e] of Object.entries(lex)) {
   }
 }
 
+const align = existsSync(new URL('app/data/zh-lines.json', root)) ? read('app/data/zh-lines.json') : null;
+const alignOverrides = read('scripts/zh-lines-overrides.json');
 const dir = new URL('app/data/passages/', root);
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f)).sort() : [];
 if (process.argv.includes('--all') && files.length !== 81) err('passages', `expected 81 files, found ${files.length}`);
@@ -52,6 +55,19 @@ for (const f of files) {
   try { checkPassage(f, where); } catch (e) { err(where, `crashed: ${e.message}`); }
 }
 
+// The line → clause map (app/data/zh-lines.json, scripts/build-zh-lines.mjs) must be made from this text, and its
+// reviewed overrides too (scripts/zh-lines-overrides.json): a text edit asks for npm run build and a new review.
+function checkAlign(p, where) {
+  if (!p.rendering?.length || !allText[p.n - 1]) return;
+  const hash = alignHash(p.rendering, zhClauses(segmentsFor(allText[p.n - 1], p)));
+  const a = align?.passages?.[p.n];
+  if (!a) err(where, 'not in app/data/zh-lines.json (npm run build)');
+  else if (a.hash !== hash) err(where, 'app/data/zh-lines.json is stale (npm run build)');
+  else if (a.lines.length !== p.rendering.length) err(where, 'app/data/zh-lines.json has another line count');
+  const o = alignOverrides[p.n];
+  if (o && o.hash !== hash) err(where, 'scripts/zh-lines-overrides.json was written for another text: check the lines (node scripts/build-zh-lines.mjs --weak) and update its hash');
+}
+
 function checkPassage(f, where) {
   let p;
   try { p = read(`app/data/passages/${f}`); } catch (e) { err(where, `bad JSON: ${e.message}`); return; }
@@ -59,6 +75,7 @@ function checkPassage(f, where) {
   if (p.n !== Number(f.slice(0, 2))) err(where, `n=${p.n} does not match file name`);
   if (allText[p.n - 1] && p.zh.length !== allText[p.n - 1].zh.length) err(where, `zh has ${p.zh.length} segments, text.json has ${allText[p.n - 1].zh.length}`);
   if (!THEMES.has(p.theme)) err(where, `unknown theme ${p.theme}`);
+  checkAlign(p, where);
   const srcText = hanOnly(src[p.n - 1].segments.map((s) => s.zh).join(''));
   const ourText = hanOnly((p.zh || []).map((s) => s.text).join(''));
   if (srcText !== ourText) err(where, 'zh text differs from pinned source');

@@ -796,6 +796,11 @@ a.ref.ext { overflow-wrap: anywhere; }
 @keyframes slide-from-left { from { transform: translateX(-40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet .slide-from-right, .sheet .slide-from-left { animation: none; } }
 @media (forced-colors: active) { .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
+/* English → Chinese: the characters whose gloss matches a word of the tapped line, and the way back. */
+.han.trail-hot { color: var(--seal); background: var(--wash); border-radius: 3px; }
+.back-chip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 15;
+  min-height: var(--tap); padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--seal); background: var(--paper); color: var(--seal);
+  font: inherit; font-size: .95rem; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
 
 /* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
 .share-menu { position: relative; }

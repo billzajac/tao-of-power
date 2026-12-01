@@ -34,6 +34,28 @@ export function passageChars(segments) {
   return out;
 }
 
+// Small forms (﹕ ﹗) occur in the source text too; they end a clause like the normal marks.
+export const CLAUSE_END = new Set(['，', '；', '。', '：', '！', '？', ',', '﹕', '﹗']);
+
+/**
+ * The clauses of the Chinese column, in reading order: a clause ends at a CLAUSE_END mark and holds at least one
+ * Han character (the column's rule: passage.js wraps each in span.clause[data-clause=index]).
+ * Each: { seg, text (its Han characters), first (the passageChars index of its first character) }.
+ */
+export function zhClauses(segments) {
+  const out = [];
+  let i = 0;
+  segments.forEach((seg, s) => {
+    let cur = null;
+    for (const ch of seg) {
+      if (isHan(ch)) { if (!cur) cur = { seg: s, text: '', first: i }; cur.text += ch; i++; }
+      else if (CLAUSE_END.has(ch) && cur) { out.push(cur); cur = null; }
+    }
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+
 // The passage file's Chinese text wins over text.json (the two differ in punctuation).
 export const segmentsFor = (text, rich) => text.zh.map((seg, i) => rich?.zh?.[i]?.text ?? seg);
 
