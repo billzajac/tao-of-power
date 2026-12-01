@@ -1,7 +1,7 @@
 // Router, service worker, and app-wide state.
 import { h, clear, toast } from './ui.js';
 import { closeAll } from './sheet.js';
-import { startTrail, makeReturns, lastTap, waitLeft, bringBack, placeOnLoad } from './trail.js';
+import { startTrail, makeReturns, lastTap, waitLeft, bringBack, placeOnLoad, returnPlace, findRecord, blink, focusQuiet } from './trail.js';
 import * as journalStore from './journal.js';
 import { makeSyncer, available as passkeysAvailable, REC, WIPED, BLOCKED } from './sync.js';
 import { setDraftGate, typedText } from './drafts.js';
@@ -163,12 +163,20 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const returns = makeReturns();
 addEventListener('popstate', (e) => returns.pop(e.state, location.hash));
 let seq = 0; // only the newest route fills the view
-let here = placeOnLoad(); // a reload: the place the page was at when it hid
+// The first route: Back from another site brings the link left by (or the noted place); a reload, the place.
+const navType = globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type;
+let firstPlace = navType === 'back_forward' ? returnPlace(history.state) : placeOnLoad() != null ? { rec: null, y: placeOnLoad() } : null;
+// Back to a page the browser kept whole (back-forward cache): its scroll is kept; the link left by blinks.
+addEventListener('pageshow', (e) => {
+  const p = e.persisted ? returnPlace(history.state) : null;
+  const el = p?.rec ? findRecord(document.getElementById('view'), p.rec) : null;
+  if (el) { blink(el); focusQuiet(el); }
+});
 
 async function route(e) {
   closeAll({ leaving: true });
   const mine = ++seq;
-  const reloadY = here; here = null;
+  const first = firstPlace; firstPlace = null;
   const back = returns.take(location.hash, Boolean(e?.oldURL)); // code that dispatches hashchange sends no oldURL
   // The old page stays a moment, so the link just tapped is seen to blink. Before the view runs, so the view's
   // own scrolling finds the new page in place.
@@ -202,12 +210,12 @@ async function route(e) {
   // A passage page keeps its place while the same passage builds again; another passage starts at the top
   // (a link in a note or a sheet can go there from far down the page). Other pages always start at the top.
   const passageNo = hash.match(/^#\/p\/(\d+)/)?.[1] || null;
-  if (back || reloadY != null) { /* bringBack below */ } else if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
+  if (back || first) { /* bringBack below */ } else if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
   shownPassage = passageNo;
   trackView(hash, routes.map(([re]) => re));
   view.focus({ preventScroll: true });
   if (back) bringBack(back.rec, { root: view, y: back.y }); // scroll, then the tapped link blinks and has focus
-  else if (reloadY != null) bringBack(null, { root: view, y: reloadY }); // the same page again, at its place
+  else if (first) bringBack(first.rec, { root: view, y: first.y }); // a reload or a return from another site
   node.afterShow?.(); // a passage link to an item opens it now: the page is in place, so the sheet keeps focus
 }
 

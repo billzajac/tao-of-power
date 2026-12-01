@@ -84,6 +84,9 @@ the old files.
   a rendering or Chinese edit, `npm run check` fails until you build; when it names
   an override, check that passage (`node scripts/build-zh-lines.mjs --weak`) and
   write the new hash. Clauses: `zhClauses()` in `markup.js`, the column's rule.
+  Each line has a hidden "Show this line in the Chinese" button after it (shown on
+  focus) for keyboards and screen readers. Lines with the same characters in another
+  order (知者不言 / 言者不知) need a check by hand: the match cannot tell them apart.
 - **Journal data** lives in the user's browser, and on the server only when
   the reader turns on sync. Keep the export format backward compatible:
   `validate()` must accept old files, and new entry fields must be optional.

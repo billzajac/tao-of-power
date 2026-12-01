@@ -94,6 +94,7 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
     let writer = null;
     openSheet({
       origin,
+      focus: focusId ? () => document.querySelector(`.sheet [data-entry="${CSS.escape(focusId)}"]`) : null,
       title: 'Margin note',
       kind: 'Your tab',
       onClose: () => { writer?.release(); writer = null; },
@@ -129,7 +130,6 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
           });
         };
         showList();
-        if (focusId) requestAnimationFrame(() => listBox.querySelector(`[data-entry="${CSS.escape(focusId)}"]`)?.focus());
         fill(box,
           b && key !== fallback ? h('p', { class: 'mnote-at', text: `Beside: ${snipOf(b)}` }) : null,
           listBox,

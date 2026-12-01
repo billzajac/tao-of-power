@@ -24,15 +24,25 @@ export function waitLeft(at, kb = false, t = now(), reduced = reducedMotion()) {
 }
 
 /**
- * The trail a history move brought back, kept for the route that the move starts. pop(state, hash) on each
- * popstate; take(hash, real) at the start of each route: the trail, only for a real hashchange (not one that code
+ * Where a page goes back to, from its history entry: the link the reader left by ({ rec, y }) when that was the
+ * last thing noted, else the scroll noted when the page last hid or settled ({ rec: null, y }); else null. Pure.
+ */
+export function returnPlace(state) {
+  const t = state?.trail, here = Number.isFinite(state?.here) ? state.here : null;
+  if (t && !(here != null && (state.hereAt || 0) > (t.at || 0))) return { rec: t.rec, y: t.y };
+  return here != null ? { rec: null, y: here } : null;
+}
+
+/**
+ * The place a history move brought back, kept for the route that the move starts. pop(state, hash) on each
+ * popstate; take(hash, real) at the start of each route: the place, only for a real hashchange (not one that code
  * dispatched) to the page the move landed on. A sheet's own history steps never reach a route. Pure.
  */
 export function makeReturns() {
   let pending = null;
   return {
-    pop(state, hash) { pending = state?.trail ? { trail: state.trail, hash } : null; },
-    take(hash, real) { const p = pending; pending = null; return real && p && p.hash === hash ? p.trail : null; },
+    pop(state, hash) { const place = returnPlace(state); pending = place ? { place, hash } : null; },
+    take(hash, real) { const p = pending; pending = null; return real && p && p.hash === hash ? p.place : null; },
   };
 }
 
@@ -196,6 +206,8 @@ export function bringBack(rec, { root, y = null, scroller = window, ms } = {}) {
 // ---- Taps and leaving --------------------------------------------------------------------------------------------
 
 let tap = null, tapTimer = 0, last = null;
+/** The page a tap was on: the path and the route, without the address's query (search words, a section). */
+export const pageOf = () => location.pathname + location.hash.split('?')[0];
 /** The tap that is being handled now: { el, at, kb, page }, or null. Read it before any await. */
 export const takeTap = () => tap;
 /** The last tap, however long ago: for the wait before a page shows (waitLeft(last.at, last.kb)). */
@@ -218,7 +230,7 @@ function onTap(e) {
   if (!plain(e)) return;
   const el = e.target?.closest?.('a[href], button, [data-trail]');
   if (!el) return;
-  tap = last = { el, at: now(), kb: e.detail === 0, page: location.pathname + location.hash };
+  tap = last = { el, at: now(), kb: e.detail === 0, page: pageOf() };
   clearTimeout(tapTimer);
   tapTimer = setTimeout(() => { tap = null; }, 0); // the tap belongs to this click's handlers only
   const t = el.closest(TARGETS);
@@ -251,7 +263,9 @@ export function leave(el) {
       if (o?.el?.isConnected && view.contains(o.el)) rec = recordOf(view, o.el);
       else if (o?.rec) rec = o.rec;
     }
-    history.replaceState({ ...(history.state || {}), trail: { y: scrollY, rec } }, '');
+    clearTimeout(settle);
+    const at = Date.now();
+    history.replaceState({ ...(history.state || {}), trail: { y: scrollY, rec, at }, here: scrollY, hereAt: at }, '');
   } catch { /* a history entry we cannot write: nothing to restore later */ }
 }
 
@@ -265,8 +279,9 @@ function onLeave(e) {
 // When the page hides (another tab, the phone's home screen, a reload) or a scroll settles, note the scroll in
 // this history entry:
 // with scrollRestoration 'manual' the browser does not keep it, and a phone may reload a tab it put away.
+let settle = 0;
 function notePlace() {
-  try { history.replaceState({ ...(history.state || {}), here: scrollY }, ''); } catch { /* nothing to restore later */ }
+  try { history.replaceState({ ...(history.state || {}), here: scrollY, hereAt: Date.now() }, ''); } catch { /* nothing to restore later */ }
 }
 /** The scroll noted when this entry's page last hid, for the first route after a reload; else null. */
 export const placeOnLoad = (state = globalThis.history?.state) => (Number.isFinite(state?.here) ? state.here : null);
@@ -281,7 +296,8 @@ export function startTrail(c = {}) {
   addEventListener('click', onLeave);
   addEventListener('pagehide', notePlace);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') notePlace(); });
-  // Also once a scroll settles: a write while the page unloads does not always last.
-  let settle = 0;
+  // Also once a scroll settles: a write while the page unloads does not always last. A page change first
+  // cancels it, so it never writes the old page's place into the new page's entry.
   addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(notePlace, 400); }, { passive: true });
+  addEventListener('hashchange', () => clearTimeout(settle));
 }

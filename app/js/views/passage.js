@@ -311,6 +311,7 @@ export async function passageView(n, drawId, item = null) {
     // A screen reader hears what this is: the clause, named by the English line.
     const lineText = plainLine(p?.rendering?.[i] || '');
     els[0].tabIndex = -1;
+    els[0].setAttribute('role', 'group'); // a span takes a name only with a role
     els[0].setAttribute('aria-label', `The Chinese for: ${lineText}`);
     focusQuiet(els[0]);
     track('zhline', n);
