@@ -304,7 +304,25 @@ export async function passageView(n, drawId, item = null) {
   root.append(jbox);
 
   // Margin tabs: the reader's own notes beside any marked block. Tabs whose block is gone sit by the journal.
-  const tabs = marginTabs(root, n, { fallback: 'sec:journal', onChange: jbox.refresh });
+  // The same notes are listed at the end of the page; a tap goes up to the note, open, beside its block.
+  const mlist = h('section', { class: 'mlist', 'aria-labelledby': `mlist-${n}`, hidden: true });
+  const tabs = marginTabs(root, n, { fallback: 'sec:journal', onChange: () => { jbox.refresh(); drawMarginList(); } });
+  function drawMarginList() {
+    const all = state.journal.entries.filter((e) => e.passage === n && e.at);
+    mlist.hidden = !all.length;
+    if (!all.length) { fill(mlist); return; }
+    const order = new Map([...root.querySelectorAll('[data-mark]')].map((b, i) => [b.dataset.mark, i])); // page order
+    const at = (e) => order.get(tabs.keyOf(e)) ?? Infinity;
+    all.sort((a, b) => at(a) - at(b) || byNewest(a, b));
+    fill(mlist, h('h2', { id: `mlist-${n}`, text: 'Margin notes' }),
+      h('ul', { class: 'mlist-items' }, all.map((e) => h('li', {},
+        h('button', { type: 'button', class: 'mlist-item', 'data-trail': '', onclick: () => tabs.openAt(e.id) },
+          h('span', { class: 'mlist-at', text: e.at.snip ? `Beside: ${e.at.snip}` : 'Beside the journal' }),
+          h('span', { class: 'mlist-text', text: e.text.length > 120 ? `${e.text.slice(0, 120)}…` : e.text }),
+          h('time', { datetime: e.createdAt, text: fmtDate(e.createdAt) }))))));
+  }
+  root.append(mlist);
+  drawMarginList();
   tabBar.append(tabs.toggle);
   if (item) root.afterShow = linkedItemOpener(n, item, drawId);
   return root;

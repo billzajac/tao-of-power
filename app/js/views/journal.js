@@ -83,7 +83,7 @@ export function entryList(entries, { showPassage, idx, onChange }) {
 // One entry, with Edit and Delete. A save shows its result in this item; onChange() then builds the list
 // again, unless another open edit holds typed text.
 function entryItem(e, { showPassage, idx, onChange, change }) {
-  const li = h('li', { class: 'entry' });
+  const li = h('li', { class: 'entry', 'data-entry': e.id, tabindex: '-1' });
   let cur = e; // the entry as last saved
   const view = () => fill(li,
     h('div', { class: 'meta' },

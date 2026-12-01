@@ -36,12 +36,13 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
   const buttons = new Map();
 
   const blocks = () => new Map([...root.querySelectorAll('[data-mark]')].map((b) => [b.dataset.mark, b]));
+  // The block a tab sits beside now: its own, or the fallback when a content edit moved or removed it.
+  const keyOf = (e, byKey = blocks()) => { const b = byKey.get(e.at.key); return b && stillThere(e.at, b) ? e.at.key : fallback; };
   const groups = (byKey = blocks()) => {
     const g = new Map();
     for (const e of state.journal.entries) {
       if (e.passage !== n || !e.at) continue;
-      const b = byKey.get(e.at.key);
-      const key = b && stillThere(e.at, b) ? e.at.key : fallback;
+      const key = keyOf(e, byKey);
       if (!g.has(key)) g.set(key, []);
       g.get(key).push(e);
     }
@@ -86,11 +87,13 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
 
   const changed = () => { later(); onChange?.(); };
 
-  const open = (key, b) => {
+  // origin: what the sheet comes back to on close (default: the tab tapped). focusId: an entry to show first.
+  const open = (key, b, { origin, focusId } = {}) => {
     track('margin', n);
     // Released when the sheet body goes away (it writes what is unsaved, then stops).
     let writer = null;
     openSheet({
+      origin,
       title: 'Margin note',
       kind: 'Your tab',
       onClose: () => { writer?.release(); writer = null; },
@@ -126,6 +129,7 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
           });
         };
         showList();
+        if (focusId) requestAnimationFrame(() => listBox.querySelector(`[data-entry="${CSS.escape(focusId)}"]`)?.focus());
         fill(box,
           b && key !== fallback ? h('p', { class: 'mnote-at', text: `Beside: ${snipOf(b)}` }) : null,
           listBox,
@@ -168,5 +172,25 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
     requestAnimationFrame(go);
   }
 
-  return { toggle, refresh: later };
+  /**
+   * From the list at the end of the page: scroll to the block beside which the entry sits, blink it, and open
+   * its margin note with that entry first in view. Closing it comes back to the tab, not to the list.
+   */
+  const openAt = (entryId) => {
+    const e = state.journal.entries.find((x) => x.id === entryId);
+    if (!e?.at) return;
+    const byKey = blocks();
+    const key = keyOf(e, byKey);
+    const b = byKey.get(key);
+    if (!b) return;
+    // Near the top, under the bar: the drawer covers the lower part of the screen.
+    const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollBy(0, b.getBoundingClientRect().top - bar - 12);
+    b.classList.remove('mflash'); void b.offsetWidth; b.classList.add('mflash');
+    setTimeout(() => b.classList.remove('mflash'), 1600);
+    draw(); // the tab's place follows the scroll's layout
+    open(key, b, { origin: buttons.get(key) || b, focusId: entryId });
+  };
+
+  return { toggle, refresh: later, openAt, keyOf };
 }

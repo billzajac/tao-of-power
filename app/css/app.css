@@ -757,6 +757,15 @@ a.ref.ext { overflow-wrap: anywhere; }
 }
 .mtab.add { background: var(--wash); color: var(--seal); border: 1px dashed var(--seal); border-right: 0; font-size: 1rem; }
 .mtab:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+/* The margin notes, listed at the end of the passage: a tap goes up to the note, open, beside its block. */
+.mlist { margin-top: 2rem; }
+.mlist-items { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.mlist-item { appearance: none; display: grid; gap: .2rem; width: 100%; min-height: var(--tap); text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper-2); border: 1px solid var(--rule); border-left: 3px solid var(--seal); border-radius: 8px; padding: .6rem .8rem; cursor: pointer; }
+.mlist-at { font-size: .85rem; color: var(--ink-2); }
+.mlist-text { white-space: pre-line; }
+.mlist-item time { font-size: .8rem; color: var(--ink-3); }
+.entry:focus { outline: 2px solid var(--seal); outline-offset: 2px; border-radius: 6px; }
 .passage.has-margin [data-mark] { padding-right: .4rem; } /* the tab overlaps the gutter edge, not the text */
 .tab-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
 .mark-toggle[aria-pressed="true"] { background: var(--seal); color: var(--seal-ink); }
