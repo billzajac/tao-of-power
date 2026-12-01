@@ -156,7 +156,7 @@
     "wangbi": {
       "kind": "wangbi",
       "title": "Wang Bi: what knows and what does not",
-      "body": "Wang Bi comments: 心懷智而腹懷食，虛有智而實無知也。 “The heart holds cleverness and the belly holds food. Empty the part that has cleverness; fill the part that has no knowing.” And: 骨無知以幹，志生事以亂。 “Bones know nothing, and so they serve as the trunk. The will breeds affairs, and so it makes disorder.” He sorts the four body words into two kinds. Heart and will scheme. Belly and bones only hold a person up. On the first line he is careful: 賢，猶能也, “worthy means able”, and 唯能是任，尚也曷為, “give the task to the able, and that is all; why exalt them?” He does not ask a ruler to refuse talent. He objects to the glory, 榮過其任, “honor that is larger than the office”.",
+      "body": "Wang Bi comments: 心懷智而腹懷食，虛有智而實無知也。 “The heart holds cleverness and the belly holds food. Empty the part that schemes. Fill the part that cannot think.” And: 骨無知以幹，志生事以亂。 “Bones know nothing, yet they hold the body up. The will stirs things up and causes disorder.” He sorts the four body words into two kinds. In his reading the heart and will make plans, while the belly and bones sustain the body. On the first line he is careful: 賢，猶能也, “worthy means able”, and 唯能是任，尚也曷為, “give the task to the able, and that is all; why exalt them?” He distinguishes giving able people work from giving them 榮過其任, “honor that is larger than the office”.",
       "src": [
         "Wang Bi commentary on Laozi 3"
       ]
@@ -174,7 +174,7 @@
     "zhi-will": {
       "kind": "gap",
       "title": "志: why weaken the will?",
-      "body": "志 is the heart, 心, under a part that the Shuowen takes as 之, “to go”: a heart on its way to something. The Shuowen defines it as 意也, “intention”. It is aim, purpose, ambition. For Confucius it is a good word: 吾十有五而志于學, “at fifteen I set my 志 on learning”. A man of the 士 class was praised for having 志. The modern West agrees: a strong will is a virtue, and a weak will is a failure of character. So 弱其志 sounds wrong to almost every reader, then and now. [[Wang Bi’s|wangbi]] answer is short: the will breeds affairs. An aim makes a person bend each day toward one point, and it makes rivals. 弱 here is “to make pliant”; the Shuowen pictures it as a thing that bends. What would you keep, if your strongest aim became a little softer?",
+      "body": "志 is the heart, 心, under a part that the Shuowen takes as 之, “to go”: a heart on its way to something. The Shuowen defines it as 意也, “intention”. It is aim, purpose, ambition. Confucius describes his own aim in 吾十有五而志于學: “At fifteen I set my heart (志) on learning.” A man of the 士 class was praised for his resolve (志). If determination helps someone learn, why does this passage speak of softening the will (弱其志)? [[Wang Bi’s|wangbi]] answer is that one aim can organize your days around a single point. When others reach for it too, you have rivals. 弱 here is “to make pliant”; the Shuowen pictures it as a thing that bends. What would you keep, if your strongest aim became a little softer?",
       "src": [
         "Shuowen Jiezi, 心部: 志，意也。从心之聲。",
         "Analects 2.4"
@@ -200,7 +200,7 @@
     "zhizhe": {
       "kind": "variant",
       "title": "Those who know do not dare",
-      "body": "使夫智者不敢為也: “keep those clever ones from daring to act”. 夫 here is a pointing word, “those”, and it has a cold sound. The first readers could name such men: the travelling persuaders who sold plans for alliance and war to any court that paid. The Mawangdui silk texts are reported to read the end of the passage differently: 使夫知不敢，弗為而已，則无不治矣. This is commonly divided as: “keep those who know from daring; simply do not act, and then nothing is left unordered”. There the last sentence is plain, 弗為, “do not do it”. The received text has the paradox 為無為, [[“do the not-doing”|wei-wuwei]]. The silk copies are older than any copy of the received text. The received reading gave the tradition one of its best-known phrases.",
+      "body": "使夫智者不敢為也: “keep those clever ones from daring to act”. 夫 here is a pointing word, “those”, and it has a cold sound. The first readers could name such men: the travelling persuaders who sold plans for alliance and war to any court that paid. The Mawangdui silk texts are reported to read the end of the passage differently: 使夫知不敢，弗為而已，則无不治矣. This is commonly divided as: “keep those who know from daring; simply do not act, and then nothing is left unordered”. There the last sentence is plain, 弗為, “do not do it”. The received text has the paradox 為無為, [[“do the not-doing”|wei-wuwei]]: act without forcing things. The silk copies are older than any copy of the received text. The received reading gave the tradition one of its best-known phrases.",
       "src": [
         "Mawangdui Laozi silk texts (as reported; see Gao Ming, Boshu Laozi jiaozhu)"
       ]
@@ -208,7 +208,7 @@
     "wei-wuwei": {
       "kind": "wordplay",
       "title": "為無為: a verb that eats itself",
-      "body": "Three characters, and the first and third are the same: 為無為. The first 為 is a verb, “do”. Its object is 無為, “not-doing”, the term that passage 2 introduced. So the phrase is “do not-doing”, or “act without acting”. It is not a statement that nothing happens. The grammar keeps an act and removes the forcing from it. Passage 63 extends the pattern: 為無為，事無事，味無味, “do not-doing, work at no-work, taste the tasteless”. The result clause has a double negative: 無不治, “nothing is not in order”. Chinese likes this form; it is stronger than a plain “all”. English wants to resolve the paradox with an adverb such as “effortlessly”. The Chinese gives no adverb. It gives the same word twice with a “without” between.",
+      "body": "Three characters, and the first and third are the same: 為無為. The first 為 is a verb, “do”. Its object is 無為, “not-doing”, the term that passage 2 introduced. So the instruction is to act without forcing anything. It is not a statement that nothing happens. The grammar keeps an act and removes the forcing from it. Passage 63 extends the pattern: 為無為，事無事，味無味, “act without forcing things, attend to affairs without making work, taste what has no flavor”. The result clause has a double negative: 無不治, “nothing is left in disorder”. Chinese likes this form; it is stronger than a plain “all”. English wants to resolve the paradox with an adverb such as “effortlessly”. The Chinese gives no adverb. It gives the same word twice with a “without” between.",
       "src": [
         "Laozi 63"
       ]

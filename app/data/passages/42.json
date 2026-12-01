@@ -122,7 +122,7 @@
     "gugua": {
       "kind": "history",
       "title": "The royal names again",
-      "body": "孤, 寡, 不穀: “the orphan”, “the lone one”, “the unfed”. These are the three words that rulers used for “I”; passage 39 gave them as proof that the high rests on the low. Here they come back with a different point. 人之所惡: these are the things that people hate. To be fatherless, to be without a mate, to be without grain: these are the plain disasters of a farming society, and the Zhou texts list such people as the ones a good king must feed first. And the men at the top chose exactly these words as titles. The silk text is reported to say 以自名, “name themselves by them”. The passage takes the custom as a case of its law of [[loss and gain|sunyi]]: a title that lessens makes its owner greater. It is also a quiet joke. No king was unfed.",
+      "body": "孤, 寡, 不穀: “the orphan”, “the lone one”, “the unfed”. These are the three words that rulers used for “I”; passage 39 used them to show that people of high rank depend on those of low rank. Here they come back with a different point. 人之所惡: these are the things that people hate. To be fatherless, to be without a mate, to be without grain: these are the plain disasters of a farming society, and the Zhou texts list such people as the ones a good king must feed first. And the men at the top chose exactly these words as titles. The silk text is reported to say 以自名, “name themselves by them”. The passage takes the custom as a case of its law of [[loss and gain|sunyi]]: a title that lessens makes its owner greater. It is also a quiet joke. No king was unfed.",
       "src": [
         "Mencius 1B5 (on the widowed, the orphaned, and the alone)",
         "Mawangdui Laozi (reported readings; not checked against the silk A and B transcriptions)"
@@ -174,12 +174,12 @@
     "halves": {
       "kind": "history",
       "title": "Two passages in one?",
-      "body": "A reader feels a break after 沖氣以為和. The first part is cosmogony: numbers, shade and sun, breath. The second is about the titles of kings and a proverb on violent men. Some scholars think that two separate pieces were joined here, and some move the second half to passage 39, where the royal names first appear. But the passage has its own logic. The first half says how each thing is made: of two that are opposed, in accord. The second half applies it: so what is low and hated gives greatness, and what is hard and strong loses even its death. In the Mawangdui silk order this passage comes directly after our passage 40, which ends “having is born from not-having”; then 道生一 follows with no break. Read passages 41, 40, and 42 in that order once. The account of origins runs from the laughing scholar to the father of the teaching."
+      "body": "A reader feels a break after 沖氣以為和. The first part is about the birth of the world. Its images are numbers, shade and sun, and breath. The second is about the titles of kings and a proverb on violent men. Some scholars think that two separate pieces were joined here, and some move the second half to passage 39, where the royal names first appear. But the passage has its own logic. The first half pictures all things carrying shade and embracing sun. In the second half, a loss can bring a gain, and a gain can bring a loss. A king gains standing by taking a humble title. The proverb says that someone who forces their way through life will not die a natural death. In the Mawangdui silk texts this passage is reported to come directly after our passage 40, which ends by saying that what is present is born from what is absent; then 道生一 follows with no break. Read passages 41, 40, and 42 in that order once. The account of origins runs from the laughing scholar to the father of the teaching."
     },
     "wangbi": {
       "kind": "wangbi",
       "title": "Wang Bi: the numbers come from speech",
-      "body": "Wang Bi does not say that one is breath or that two is yin and yang. He asks how one can arrive at one at all: 何由致一，由於無也。由無乃一，一可謂無。已謂之一，豈得無言乎。有言有一，非二如何？有一有二，遂生乎三. “By what does one arrive at one? By nothing. From nothing, then, one; so one can be called nothing. But we have already called it ‘one’: how can there be no word? There is the word and there is the one: what is this, if not two? There is one and there is two, and so three is born.” The argument is from the Zhuangzi. The moment that you say “all is one”, there is the one and the saying, and you have two. Number is born from naming. Then he draws the practical end: 愈多愈遠，損則近之, “the more, the farther; lessen, and you come near it”.",
+      "body": "Wang Bi does not say that one is breath or that two is yin and yang. He asks how one can arrive at one at all: 何由致一，由於無也。由無乃一，一可謂無。已謂之一，豈得無言乎。有言有一，非二如何？有一有二，遂生乎三. “Where does one come from? From nothing. Since one comes from nothing, we could call it ‘nothing’. But we have already called it ‘one’: how can there be no word? There is the word and there is the one: what is this, if not two? There is one and there is two, and so three is born.” The argument is from the Zhuangzi. The moment that you say “all is one”, there is the one and the saying, and you have two. Number is born from naming. Then he draws the practical end: 愈多愈遠，損則近之, “the more you add, the further away you get. Take things away and you come closer”.",
       "src": [
         "Wang Bi commentary on Laozi 42",
         "Zhuangzi, “Qi wu lun” (齊物論)"
@@ -250,7 +250,7 @@
     },
     {
       "id": "hard-end",
-      "claim": "The hard and overbearing do not come to a natural end.",
+      "claim": "People who use their strength to bully others do not die a natural death.",
       "prompts": [
         "Does life bear this out? Think of the forceful people that you have known, and how it went for them.",
         "Where are you the overbearing one? What are you protecting there?",

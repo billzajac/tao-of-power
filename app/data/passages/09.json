@@ -86,7 +86,7 @@
     "yi": {
       "kind": "gap",
       "title": "不如其已: stop when?",
-      "body": "已 is “to stop” and “to be done”. 不如其已 is “not as good as its stopping”. English must decide when the stop comes. One reading: stop in time, before the brim. A second: it were better to have left off altogether, and never to have filled. [[Wang Bi|wangbi]] takes a hard line and reads the second: a person who holds on to power and merit and then adds more is worse off than a person with no merit at all. Our “better to have stopped” leans the same way. Note what the line does not say. It does not say that a full cup is wicked. It says that a full cup must be held, and that holding it is worse than rest. The measure is practical: how much of your day goes to carrying something level?"
+      "body": "已 is “to stop” and “to be done”. 不如其已 compares pouring more with stopping. English must decide when the stop comes. One reading: stop in time, before the brim. A second: it would have been better to leave the vessel empty. [[Wang Bi|wangbi]] takes the second reading: a person who holds on to power and merit and then adds more is worse off than a person with no merit at all. Our “better to have stopped” leans the same way. A full cup takes a steady hand. Put it down and your hand can rest. How much of your day goes to keeping something level?"
     },
     "chuai": {
       "kind": "variant",
@@ -101,7 +101,7 @@
     "wangbi": {
       "kind": "wangbi",
       "title": "Wang Bi: the force of the situation",
-      "body": "On the blade, Wang Bi writes: 既揣末令尖，又銳之令利，勢必摧衂。 “You have hammered the tip to a point, and then you sharpen it more to make it keen: by the force of the situation it must snap.” His word 勢 is the term of the strategists for the way a situation leans, as water leans downhill. He uses it twice in this passage; of the full vessel he says 勢必傾危, “it must tip into danger”. So the ruin is not a punishment. It is in the shape of the thing. On the last line he looks at the sky: 四時更運，功成則移。 “The four seasons turn one after another; when the work is done, it moves on.” Summer does not stay to be thanked. That is all he says about the Way of heaven here.",
+      "body": "On the blade, Wang Bi writes: 既揣末令尖，又銳之令利，勢必摧衂。 “Hammer the tip to a point, then hone it to an even finer edge. Sharpened that far, it is bound to snap.” His word 勢 is the term of the strategists for the way a situation leans, as water leans downhill. He uses it twice in this passage; of the full vessel he says 勢必傾危, “it is bound to tip and spill”. In both examples, the shape itself explains what happens next. On the last line he looks at the sky: 四時更運，功成則移。 “The seasons come in turn. When a season’s work is done, it gives way to the next.” Summer does not stay to be thanked. That is all he says about the Way of heaven here.",
       "src": [
         "Wang Bi commentary on Laozi 9"
       ]
@@ -228,7 +228,7 @@
   "questions": [
     {
       "id": "the-full-point",
-      "claim": "Filling a thing to the brim is worse than stopping; the full point is where the loss begins.",
+      "claim": "Better to stop pouring early than to carry a vessel so full that the next drop will spill.",
       "prompts": [
         "Do you agree? Where have you added one thing too many?",
         "What does “enough” mean in your history? Was there a time of too little, and is that time still filling the cup?",

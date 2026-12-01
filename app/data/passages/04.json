@@ -86,7 +86,7 @@
     "wangbi": {
       "kind": "wangbi",
       "title": "Wang Bi: fill it and it spills",
-      "body": "Wang Bi comments: 沖而用之，用乃不能窮，滿以造實，實來則溢。 “Empty, and so used: then the use cannot be exhausted. Fill it to make it solid, and when the solid comes, it spills.” He begins with a political picture: a person whose capacity is the size of one household cannot keep a household whole, and a person whose capacity is the size of one state cannot complete a state. To carry a thing you need more room than the thing. Of the four middle lines he writes: 銳挫而無損…其體同塵而不渝其真, “its edge is blunted and it takes no harm … its body is one with the dust and its trueness does not change”. For him the lines describe Dao itself. They are not rules for us.",
+      "body": "Wang Bi comments: 沖而用之，用乃不能窮，滿以造實，實來則溢。 “Leave it empty and you can go on using it. Fill it up and it spills as soon as anything more comes in.” He begins with a political picture. Caring for a household takes more room than just the household fills. He says the same of governing a state. As with the vessel, what matters is the room to receive what comes. Of the four middle lines he writes: 銳挫而無損…其體同塵而不渝其真, “its edge is blunted and it takes no harm … its body is one with the dust and its trueness does not change”. For him the lines describe Dao itself. They are not rules for us.",
       "src": [
         "Wang Bi commentary on Laozi 4"
       ]
@@ -247,7 +247,7 @@
     },
     {
       "id": "light-into-dust",
-      "claim": "The sharp point is blunted and the light is tuned down to the dust, and nothing is lost by it.",
+      "claim": "A sharp point can grow blunt and a bright light soften until it blends with the dust, without either losing its nature.",
       "prompts": [
         "Do you agree that nothing is lost? Think of a time when you held back a sharp answer.",
         "What did you learn early about being bright in a room: that it was welcome, or that it had a price?",

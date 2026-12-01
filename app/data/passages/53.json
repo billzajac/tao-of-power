@@ -112,7 +112,7 @@
     "wu": {
       "kind": "etymology",
       "title": "蕪: grass over nothing",
-      "body": "蕪 is 艹, grass, over 無. The Shuowen glosses it 薉也, “choked with weeds”, and treats 無 as the sound. A reader of this book cannot help seeing more. 無 is the great word of the Laozi: not-having, the nothing that makes the wheel, the pot, and the room of use (11). Here it sits under the grass radical, and the nothing is of the other kind: a field in which nothing has been planted and where the wild growth has come back. Why are the fields in weeds? In the Warring States the answer was known to all. The men were away, on campaign or on labour service for walls, roads, and palaces, and they were away in the farming season. A weedy field in this passage is not a sign of lazy farmers. It is a sign of a busy state. See the plate.",
+      "body": "蕪 is 艹, grass, over 無. The Shuowen glosses it 薉也, “choked with weeds”, and treats 無 as the sound. A reader of this book cannot help seeing more. In passage 11, 無 means the empty space that makes a wheel, a pot, or a room useful. Here it sits under the grass radical and suggests a different kind of absence: a field in which nothing has been planted and where the wild growth has come back. Why are the fields in weeds? In the Warring States the answer was known to all. The men were away, on campaign or on labour service for walls, roads, and palaces, and they were away in the farming season. The weeds show what the state’s demands have cost the farm. See the plate.",
       "src": [
         "Shuowen Jiezi, 艸部: 蕪，薉也。从艸無聲。"
       ]
@@ -181,8 +181,8 @@
     },
     "wangbi": {
       "kind": "wangbi",
-      "title": "Wang Bi: set up one thing, and harms are born",
-      "body": "On the road: 言大道蕩然正平，而民猶尚舍之而不由，好從邪徑. “It says that the great road is broad, straight, and level, and still people leave it and do not go by it; they like to follow crooked paths.” On the three “very” lines he gives a sentence that could stand over the gate of any government office: 朝甚除，則田甚蕪，倉甚虛，設一而眾害生也. “When the court is very fine, the fields are very weedy and the granaries very empty: set up one thing, and a crowd of harms is born.” On the name: 凡物不以其道得之，則皆邪也，邪則盜也. “Whatever is not got by its proper way is crooked, and what is crooked is robbery.” He adds a phrase for those in office: 竊位也, they have stolen their position. Note his play on 道: to get a thing by its 道.",
+      "title": "Wang Bi on the cost of a fine court",
+      "body": "On the road: 言大道蕩然正平，而民猶尚舍之而不由，好從邪徑. “It says that the great road is broad, straight, and level, and still people leave it and do not go by it; they like to follow crooked paths.” On the three “very” lines he gives a sentence that could stand over the gate of any government office: 朝甚除，則田甚蕪，倉甚虛，設一而眾害生也. “When the court is very fine, the fields are very weedy and the granaries very empty: putting one thing in place can do harm in many places.” On the name: 凡物不以其道得之，則皆邪也，邪則盜也. “Getting something by improper means is crooked, and for that reason it is theft.” He adds a phrase for those in office: 竊位也, they have stolen their position. Note his play on 道: to get a thing by its 道.",
       "src": [
         "Wang Bi commentary on Laozi 53"
       ]
@@ -202,7 +202,7 @@
     },
     "pair-empty-surplus": {
       "kind": "pair",
-      "title": "虛 / 餘: the empty and the left over",
+      "title": "虛 / 餘: an empty granary and a surplus",
       "body": "Two words in the list face each other: 虛, [[empty|xu]], for the granaries, and 餘, [[surplus|yu]], for the goods. With them stand the swept court and the weedy fields, and the level road and the shortcut. The lines put no “because” between them. They are set side by side, and the reader sees one fact with two faces: what is too much in one place is what is missing in the other. Here the text does judge. It calls the result robbery. But look at what it judges. It is not fullness: a full granary is the health of a state. It is not emptiness: the book praises that word elsewhere. It is the holding of the two apart, so that nothing flows back. Passage 77 shows the same pair in motion, as a bow that is bent: the high end comes down and the low end goes up."
     }
   },

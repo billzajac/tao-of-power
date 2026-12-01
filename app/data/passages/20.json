@@ -151,7 +151,7 @@
     "xue": {
       "kind": "gap",
       "title": "學 is not “knowledge”",
-      "body": "學 in this age was a definite thing: a young man’s training in the rites, the Odes, the documents, and correct speech, under a master, with a post at court as its aim. The Analects begins with it: “to learn, and at due times to practise it: is that not a pleasure?” The Shuowen, under the fuller character 斆, defines it 覺悟也, “to awaken”, and reads one part as a cover over a child who is 尚矇, “still in the dark”. So learning is the removal of a cover. This line says: cut it, and worry ends. Passage 48 gives the reason: in learning one adds each day, in the Way one takes away each day. It is not praise of ignorance. It is a question about a system that makes people anxious to be correct, and the next lines test that system’s first lessons: the right word for “yes”, and the line between good and bad. Many scholars place this line [[at the end of passage 19|placement]].",
+      "body": "學 in this age was a definite thing: a young man’s training in the rites, the Odes, the documents, and correct speech, under a master, with a post at court as its aim. The Analects begins with it: “isn’t there pleasure in learning something and coming back to practice it?” The Shuowen, under the fuller character 斆, defines it 覺悟也, “to awaken”, and reads one part as a cover over a child who is 尚矇, “still in the dark”. So learning is the removal of a cover. This line says: cut it, and worry ends. Passage 48 gives the reason: in learning one adds each day, in the Way one takes away each day. It is not praise of ignorance. It is a question about a system that makes people anxious to be correct, and the next lines test that system’s first lessons: the right word for “yes”, and the line between good and bad. Many scholars place this line [[at the end of passage 19|placement]].",
       "src": [
         "Analects 1.1",
         "Shuowen Jiezi, 教部: 斆，覺悟也。从教从冂。冂，尚矇也。臼聲。",
@@ -279,7 +279,7 @@
     "hai-sea": {
       "kind": "etymology",
       "title": "The sea: heaven’s pool",
-      "body": "After the long list of lacks, two images of size. 澹 is what water does in a wide basin; the Shuowen says 水搖也, “water that sways”. 飂 is 高風也, “wind high up”, the kind that moves clouds and is not felt on the ground. The sea, for people of the inland plain, was a thing heard of more than seen. The Shuowen defines 海 with awe: 天池也，以納百川者, “heaven’s pool, that which takes in the hundred rivers”. It is the lowest place, and so the greatest; passage 66 says rivers and seas are kings of the valleys because they are good at being below. The grammar leaves open who is like the sea: no subject is given. Many versions say “they” or “it”. Wang Bi and most readers give the lines to the speaker, and so do we. The Mawangdui silk texts are reported to write 忽呵 for the sea and 朢呵 for the wind.",
+      "body": "After the long list of lacks, two images of size. 澹 is what water does in a wide basin; the Shuowen says 水搖也, “water that sways”. 飂 is 高風也, “wind high up”, the kind that moves clouds and is not felt on the ground. The sea, for people of the inland plain, was a thing heard of more than seen. The Shuowen defines 海 with awe: 天池也，以納百川者, “heaven’s pool, where the hundred rivers flow in”. Its low position lets it receive the rivers. In passage 66 the rivers and seas can be kings of the valleys because they lie below them. The grammar leaves open who is like the sea: no subject is given. Many versions say “they” or “it”. Wang Bi and most readers give the lines to the speaker, and so do we. The Mawangdui silk texts are reported to write 忽呵 for the sea and 朢呵 for the wind.",
       "src": [
         "Shuowen Jiezi, 水部: 澹，水搖也。从水詹聲。",
         "Shuowen Jiezi, 風部: 飂，高風也。从風翏聲。",
@@ -290,7 +290,7 @@
     "yi-use": {
       "kind": "wangbi",
       "title": "Wang Bi: everyone has a use",
-      "body": "眾人皆有以. 以 is one of the commonest small words in Chinese: “by means of, in order to”. Here it stands as a noun, and Wang Bi explains: 以，用也。皆欲有所施用也. “以 means use. All of them want to have something to which they can be applied.” Each person in the crowd has a function, a career, a reason. It is the 用 of passage 11 turned on people: a person as a vessel with a purpose. His long comment on the first line makes the same point with birds: 燕雀有匹，鳩鴿有仇…自然已足，益之則憂. “Swallows and sparrows have their mates, doves and pigeons their partners… what is so of itself is already enough; add to it and there is worry.” Then: 續鳧之足，何異截鶴之脛, “to lengthen a duck’s legs: how is that different from cutting short a crane’s?” The image is from the Zhuangzi. Learning, for him, is leg-lengthening.",
+      "body": "眾人皆有以. 以 is one of the commonest small words in Chinese: “by means of, in order to”. Here it stands as a noun, and Wang Bi explains: 以，用也。皆欲有所施用也. “以 means use. They all want to put themselves to use.” Each person in the crowd has a function, a career, a reason. It is the 用 of passage 11 turned on people: a person as a vessel with a purpose. His long comment on the first line makes the same point with birds: 燕雀有匹，鳩鴿有仇…自然已足，益之則憂. “Swallows and sparrows have their mates, doves and pigeons their partners… they already have what they need. Trying to give them more brings worry.” Then: 續鳧之足，何異截鶴之脛, “to lengthen a duck’s legs: how is that different from cutting short a crane’s?” The image is from the Zhuangzi. Learning, for him, is leg-lengthening.",
       "src": [
         "Wang Bi commentary on Laozi 20",
         "Zhuangzi, “Pian mu” (駢拇)"
@@ -381,7 +381,7 @@
     },
     {
       "id": "borrowed-fear",
-      "claim": "What other people fear cannot simply be left unfeared.",
+      "claim": "The things that frighten other people call for fear too.",
       "prompts": [
         "Do you agree that you must share the fears of those around you? Name one that you carry and did not choose.",
         "Who would be hurt or angry if you put that fear down?",

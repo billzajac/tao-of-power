@@ -98,7 +98,7 @@
     "four": {
       "kind": "wordplay",
       "title": "Four words, each one a door",
-      "body": "微妙玄通: four characters with no grammar between them, and each one was used earlier in the book. 微 is the “minute” of passage 14, that which the hand cannot get; its first sense is to walk unseen. 妙 and 玄 are the fineness and the dark of passage 1. 通 is new: the Shuowen defines it 達也, “to reach through”, and its walking sign, 辶, shows a road with no block on it. So the masters are described with the same words as the Way: you cannot see them, for the same reasons. English must add “and” or commas and a verb. The Chinese only sets four stones in a row. The Mawangdui silk texts are reported to read 玄達 for the last pair; 達 is the Shuowen’s own gloss for 通, so the sense is the same.",
+      "body": "微妙玄通: four characters set side by side. Three have appeared earlier in the book. 微 is the “minute” of passage 14, what the hand cannot grasp; its first sense is to walk unseen. 妙 and 玄 are the fineness and the dark of passage 1. 通 is new: the Shuowen defines it 達也, “to reach through”, and its walking sign, 辶, shows a road with no block on it. So the masters are described with the same words as the Way: you cannot see them, for the same reasons. English must add “and” or commas and a verb. The Chinese only sets four stones in a row. The Mawangdui silk texts are reported to read 玄達 for the last pair; 達 is the Shuowen’s own gloss for 通, so the sense is the same.",
       "src": [
         "Shuowen Jiezi, 辵部: 通，達也。从辵甬聲。",
         "Mawangdui Laozi A and B"
@@ -116,7 +116,7 @@
     "qiang-rong": {
       "kind": "gap",
       "title": "A portrait under protest",
-      "body": "故強為之容: “so, forced, make them a 容”. 容 is the look of a person: the face, the bearing, and so a likeness of them. 強 (read qiǎng) is “against the grain, with effort”. The speaker says: this cannot be done, and I do it anyway, badly. The Chinese has no “I”; English versions add it, and our line avoids it at some cost to ease. Passage 25 has the same confession about the Way itself, and there the “I” is written: 吾不知其名…強為之名曰大, “I do not know its name… forced to name it, I say ‘great’”. What follows is honest about its own method. There are seven lines, and each one has 若, “as if, like”. Not one of them says what the masters are. [[Wang Bi|shu-neng]] notes it: 凡此諸若，皆言其容象不可得而形名也, “all these ‘likes’ say that their look cannot be given a form and a name”.",
+      "body": "故強為之容: “so a likeness of them has to be attempted”. 容 is the look of a person: the face, the bearing, and so a likeness of them. 強 (read qiǎng) is “against the grain, with effort”. The speaker tries to give a likeness while acknowledging how much it leaves out. The Chinese has no “I”; English versions add it, and our line avoids it at some cost to ease. Passage 25 has the same confession about the Way itself, and there the “I” is written: 吾不知其名…強為之名曰大, “I do not know its name… forced to name it, I say ‘great’”. What follows is honest about its own method. There are seven lines, and each one has 若, “as if, like”. Not one of them says what the masters are. [[Wang Bi|shu-neng]] notes it: 凡此諸若，皆言其容象不可得而形名也, “each comparison shows that no description or name can capture what these people were like”.",
       "src": [
         "Wang Bi commentary on Laozi 15",
         "Laozi 25"
@@ -200,7 +200,7 @@
     "shu-neng": {
       "kind": "wangbi",
       "title": "Wang Bi: two questions and why they are hard",
-      "body": "The two lines are built alike: who can, in state A, by means B, slowly reach C? Muddy, through stillness, clear. At rest, through long movement, alive. Note that the second undoes the first. The place of 久, “long”, is open: “long at rest”, or “through long movement”. Stillness is not the end; when the water is clear and settled, movement must start again or nothing grows. Wang Bi sets them in a row of three: 夫晦以理物則得明，濁以靜物則得清，安以動物則得生，此自然之道也。 “Use the dim to order things and you get light; use the muddy to still things and you get the clear; use rest to move things and you get life. This is the way of what is so of itself.” Then: 孰能者，言其難也, “‘who can’ says that it is hard”. The Mawangdui silk texts are reported to have no “who can”. There the lines are statements.",
+      "body": "The two questions have the same shape. Can what is muddy slowly clear if it stays still? Can what is at rest slowly come to life through movement? The second question reverses the first. The place of 久, “long”, is open: “long at rest”, or “through long movement”. Stillness lets the water clear. Then movement gives growth a chance to begin again. Wang Bi sets them in a row of three: 夫晦以理物則得明，濁以靜物則得清，安以動物則得生，此自然之道也。 “When things are obscure, putting them in order brings them to light. When things are muddy, letting them settle makes them clear. When things are at rest, setting them in motion brings them to life. This is how things happen naturally.” Then: 孰能者，言其難也, “‘who can’ says that it is hard”. The Mawangdui silk texts are reported to have no “who can”. There the lines are statements.",
       "src": [
         "Wang Bi commentary on Laozi 15",
         "Mawangdui Laozi A and B"
