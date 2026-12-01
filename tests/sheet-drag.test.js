@@ -27,3 +27,9 @@ test('dragMode: a pull down at the top closes; its first pixels hold the page st
 test("dragMode: the left edge (sideOk false) is the browser's back", () => {
   assert.equal(dragMode({ ...base, sideOk: false, dx: 30, dy: 1 }), 'drop');
 });
+
+test('dragMode: edge cases pinned', () => {
+  assert.equal(dragMode({ ...base, sideOk: false, dx: 0, dy: 3 }), 'claim', 'a pull at the left edge still holds the page');
+  assert.equal(dragMode({ ...base, dx: 8, dy: -5 }), 'wait', 'an upward diagonal is not yet an upward scroll');
+  assert.equal(dragMode({ ...base, dx: 9, dy: 8.5 }), 'drop', 'about 45 degrees: neither a swipe nor a pull');
+});

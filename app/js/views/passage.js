@@ -392,7 +392,7 @@ export async function passageView(n, drawId, item = null) {
   // The same notes are listed at the end of the page, with the journal entries: two chips show one list at a time,
   // so the end of the page stays short. A tap on a note goes up to it, open, beside its block.
   const mlist = h('ul', { class: 'mlist-items', 'aria-label': 'Margin notes', hidden: true });
-  const endChips = h('div', { class: 'filters end-tabs', role: 'group', 'aria-label': 'Show', hidden: true });
+  const endChips = h('div', { class: 'filters end-tabs', role: 'group', 'aria-label': 'Show at the end of the page', hidden: true });
   // Built once, so a focused chip keeps focus when the counts change.
   const endChip = (k) => h('button', { type: 'button', class: 'chip', onclick: () => { shown = k; setEndTab(k); drawEnd(); } });
   const chipOf = { journal: endChip('journal'), margin: endChip('margin') };
