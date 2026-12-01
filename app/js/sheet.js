@@ -256,7 +256,7 @@ export function openSheet({ title, kind, build, key, onClose, origin: from, focu
   const el0 = tap?.nodeType ? tap : tap?.el || null;
   const el = el0?.isConnected ? el0 : null;
   useTap(tap);
-  if (el && !el.closest(TARGETS)) blink(el); // a button that opens a drawer blinks too, while the drawer waits
+  if (el && !el.closest(TARGETS)) blink(el, { tap: true }); // a button that opens a drawer blinks too, while the drawer waits
   // A second tap in the drawer while the level its first tap opened still waits to show: that level is
   // replaced, so Back from it goes to the drawer both taps came from.
   if (fwdTimer && el && bodyEl.contains(el)) {

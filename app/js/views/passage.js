@@ -136,7 +136,7 @@ export async function passageView(n, drawId, item = null) {
       if (String(globalThis.getSelection?.() || '').trim()) return;
       const line = e.target.closest('[data-mark^="line:"]');
       if (!line) return;
-      blink(line); // the line tapped blinks first, as a link does
+      blink(line, { tap: true }); // the line tapped blinks first, as a link does
       const at = performance.now();
       setTimeout(() => showLine(Number(line.dataset.mark.slice(5))), waitLeft(at, e.detail === 0));
     });

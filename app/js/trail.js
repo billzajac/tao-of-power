@@ -7,8 +7,8 @@
 export const TARGETS = 'a[href], button.mark, button.han, [data-trail]';
 /** What a return can find again: also the other buttons that open a drawer (a "More about" button, a glossary term). */
 export const RECORDS = 'a[href], button, [data-trail]';
-const WAIT = 160; // ms between the tap and what it opens
-const BLINK_MS = 800, MARK_MS = 600;
+const WAIT = 340; // ms between the tap and what it opens: the tap's two quick pulses finish first
+const BLINK_MS = 1150, TAP_MS = 450, MARK_MS = 600; // the return blink (3 pulses), the tap blink (2), the static mark
 
 let cfg = { view: '#view', bar: '.bar', sheetOrigin: () => null };
 /** view: the page root selector. bar: the sticky top bar selector. sheetOrigin: () => { el, rec } | null. */
@@ -17,7 +17,7 @@ export function configureTrail(c) { cfg = { ...cfg, ...c }; }
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/** Milliseconds left of the wait after a tap at `at`. None for a keyboard activation or reduced motion. Pure. */
+/** Milliseconds left of the wait (340) after a tap at `at`. None for a keyboard activation or reduced motion. Pure. */
 export function waitLeft(at, kb = false, t = now(), reduced = reducedMotion()) {
   if (at == null || kb || reduced) return 0;
   return Math.max(0, Math.min(WAIT, WAIT - (t - at)));
@@ -49,15 +49,19 @@ export function makeReturns() {
 // ---- Blink -------------------------------------------------------------------------------------------------------
 
 const timers = new WeakMap();
-/** Blink el (a CSS animation; a static mark under reduced motion). */
-export function blink(el) {
+/**
+ * Blink el: three slow pulses where the reader arrives or comes back; with { tap: true }, two quick pulses on the
+ * thing just tapped, done before what it opens shows (a small character: the reader sees it was the one meant).
+ * A static mark under reduced motion.
+ */
+export function blink(el, { tap = false } = {}) {
   if (!el?.classList) return;
-  const cls = reducedMotion() ? 'trail-mark' : 'trail-blink';
-  el.classList.remove('trail-blink', 'trail-mark');
+  const cls = reducedMotion() ? 'trail-mark' : tap ? 'trail-tap' : 'trail-blink';
+  el.classList.remove('trail-blink', 'trail-tap', 'trail-mark');
   void el.offsetWidth; // restart the animation
   el.classList.add(cls);
   clearTimeout(timers.get(el));
-  timers.set(el, setTimeout(() => el.classList.remove(cls), cls === 'trail-mark' ? MARK_MS : BLINK_MS));
+  timers.set(el, setTimeout(() => el.classList.remove(cls), cls === 'trail-mark' ? MARK_MS : tap ? TAP_MS : BLINK_MS));
 }
 
 /** Focus el without scrolling, when it can take focus. */
@@ -234,7 +238,7 @@ function onTap(e) {
   clearTimeout(tapTimer);
   tapTimer = setTimeout(() => { tap = null; }, 0); // the tap belongs to this click's handlers only
   const t = el.closest(TARGETS);
-  if (t) blink(t);
+  if (t) blink(t, { tap: true });
 }
 
 /** True when following this link leaves the page in this tab (here: the location). Pure. */
