@@ -281,7 +281,9 @@ function onLeave(e) {
 // with scrollRestoration 'manual' the browser does not keep it, and a phone may reload a tab it put away.
 let settle = 0;
 function notePlace() {
-  try { history.replaceState({ ...(history.state || {}), here: scrollY, hereAt: Date.now() }, ''); } catch { /* nothing to restore later */ }
+  const s = history.state;
+  if (Number.isFinite(s?.here) && Math.abs(s.here - scrollY) < 2) return; // no move since: the link left by stays newest
+  try { history.replaceState({ ...(s || {}), here: scrollY, hereAt: Date.now() }, ''); } catch { /* nothing to restore later */ }
 }
 /** The scroll noted when this entry's page last hid, for the first route after a reload; else null. */
 export const placeOnLoad = (state = globalThis.history?.state) => (Number.isFinite(state?.here) ? state.here : null);
