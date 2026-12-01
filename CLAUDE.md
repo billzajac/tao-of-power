@@ -33,7 +33,8 @@ the old files.
   - `js/sheet.js` bottom sheet (notes drawer) with a back stack and pull-down to close.
   - `js/notes.js` `[[text|noteId]]` markup, character sheets, note kind labels.
   - `js/journal.js` localStorage journal: entries, draws, tombstones, merge-safe import/export, drafts.
-  - `js/margin.js` margin tabs: journal entries with `at: { key, snip }`, pinned beside page blocks marked `data-mark`.
+  - `js/margin.js` margin tabs: journal entries with `at: { key, snip }`, pinned beside page blocks marked `data-mark`. The passage page also lists them at its end (`openAt(entryId)`).
+  - `js/trail.js` taps blink, drawers slide, Back and Close bring the reader to the tapped place: a byte copy of book-of-changes `app/js/core/trail.js` (its CLAUDE.md "Trail" rule; drift test in `tests/core-copy.test.js`).
   - `js/draw.js` stick-draw logic (crypto random). `js/brush.js` stroke-by-stroke calligraphy.
   - `js/views/*` one module per page.
   - `data/passages/NN.json` one file per passage (rendering, notes, lenses, plates, questions).
@@ -75,6 +76,14 @@ the old files.
   event name must be added to `EVENTS` in the Worker.
 - **DOM.** Build nodes with `h()`; replace children with `fill()` from `ui.js`. Native `replaceChildren()`/`append()` print
   `null` as the text "null"; filter nulls or pass the children through `h()`.
+- **English to Chinese.** A tap on a rendering line's plain words (or "Show this
+  line in the Chinese" in a note opened from it) shows the line's clauses in the
+  column. `app/data/zh-lines.json` is built by `scripts/build-zh-lines.mjs` (in
+  `npm run build`) from `scripts/zh-lines.mjs`; `scripts/zh-lines-overrides.json`
+  holds lines checked by hand, with the hash of the text they were checked on. After
+  a rendering or Chinese edit, `npm run check` fails until you build; when it names
+  an override, check that passage (`node scripts/build-zh-lines.mjs --weak`) and
+  write the new hash. Clauses: `zhClauses()` in `markup.js`, the column's rule.
 - **Journal data** lives in the user's browser, and on the server only when
   the reader turns on sync. Keep the export format backward compatible:
   `validate()` must accept old files, and new entry fields must be optional.
