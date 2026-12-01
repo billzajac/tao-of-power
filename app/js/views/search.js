@@ -63,7 +63,9 @@ function resultRow(d) {
 }
 
 export async function searchView(initial = '') {
-  let filter = 'all';
+  // The filter is kept in the history entry, so Back to Search shows the same results (trail.js finds the link).
+  const kept = globalThis.history?.state?.searchFilter;
+  let filter = FILTERS.some(([k]) => k === kept) ? kept : 'all';
   let index = null;
   let model = null;
   let timer;
@@ -204,7 +206,7 @@ export async function searchView(initial = '') {
   const counter = makeSearchCounter({ track, onPage: () => input.isConnected && location.hash.startsWith('#/search') });
   const search = () => { reveal = true; run(); counter.count(input.value.trim(), filter); };
   const drawChips = () => fill(chips, ...FILTERS.map(([k, label]) => h('button', {
-    type: 'button', class: 'chip', 'aria-pressed': String(filter === k), text: label, onclick: () => { filter = k; drawChips(); search(); },
+    type: 'button', class: 'chip', 'aria-pressed': String(filter === k), text: label, onclick: () => { filter = k; history.replaceState({ ...(history.state || {}), searchFilter: k }, '', location.hash); drawChips(); search(); },
   })));
   drawChips();
   input.addEventListener('input', () => {

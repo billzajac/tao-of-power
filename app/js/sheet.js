@@ -2,7 +2,7 @@
 // Each level also pushes a browser history entry, so the phone's back gesture
 // steps back through the notes and then closes the sheet, and never leaves the page.
 import { h, clear } from './ui.js';
-import { takeTap, recordOf, findRecord, alignTo, onScreen, blink, focusQuiet, waitLeft, reducedMotion, configureTrail } from './trail.js';
+import { TARGETS, takeTap, claimTap, useTap, recordOf, findRecord, alignTo, onScreen, blink, focusQuiet, waitLeft, reducedMotion, configureTrail } from './trail.js';
 
 let stack = [];
 let shown = null; // the stack level whose body is on screen
@@ -228,6 +228,26 @@ function pulse(msg) {
 export function openSheet({ title, kind, build, key, onClose, origin: from }) {
   ensure();
   clearTimeout(closeTimer);
+  // from: the tap that opened this ({ el, at, kb }, read before any await), an element, or null. Default: this click's tap.
+  const tap = from === undefined ? takeTap() || claimTap() : from;
+  // Opened late (after an await) for a tap on another page: the reader has moved on. On the same page the
+  // tapped element may have been built again (search results): the drawer opens, with no origin.
+  if (from?.page && from.page !== location.pathname + location.hash) return;
+  const el0 = tap?.nodeType ? tap : tap?.el || null;
+  const el = el0?.isConnected ? el0 : null;
+  useTap(tap);
+  if (el && !el.closest(TARGETS)) blink(el); // a button that opens a drawer blinks too, while the drawer waits
+  // A second tap in the drawer while the level its first tap opened still waits to show: that level is
+  // replaced, so Back from it goes to the drawer both taps came from.
+  if (fwdTimer && el && bodyEl.contains(el)) {
+    clearTimeout(fwdTimer);
+    const lvl = stack.at(-1);
+    stack[stack.length - 1] = { ...lvl, title, kind, build, key, onClose };
+    stack.at(-2).ret = { ...recordOf(bodyEl, el, bodyEl), scrollTop: bodyEl.scrollTop };
+    const top = stack.at(-1);
+    fwdTimer = setTimeout(() => { fwdTimer = 0; if (stack.at(-1) === top) render('fwd'); }, waitLeft(tap?.at, tap?.kb));
+    return;
+  }
   // A level that waits to show (after its tap's blink) shows now: the reader moved on.
   if (fwdTimer) { clearTimeout(fwdTimer); fwdTimer = 0; render('fwd'); }
   const opening = stack.length === 0 || !panel.isConnected;
@@ -236,9 +256,6 @@ export function openSheet({ title, kind, build, key, onClose, origin: from }) {
     if (at === stack.length - 1) { pulse('You are already here.'); return; }
     if (at >= 0) { jumpTo(at + 1); setTimeout(() => pulse('Back to this one.'), 120); return; }
   }
-  // from: the tap that opened this ({ el, at, kb }, read before any await), an element, or null. Default: this click's tap.
-  const tap = from === undefined ? takeTap() : from;
-  const el = tap?.nodeType ? tap : tap?.el || null;
   if (!opening && el && bodyEl.contains(el)) stack.at(-1).ret = { ...recordOf(bodyEl, el, bodyEl), scrollTop: bodyEl.scrollTop };
   closes++; // an open cancels the return of a close still under way
   stack.push({ title, kind, build, key, onClose });
@@ -254,6 +271,7 @@ export function openSheet({ title, kind, build, key, onClose, origin: from }) {
     root.append(scrim, panel);
     // Focus moves into the sheet when it shows, so a screen reader does not announce it early.
     const show = () => requestAnimationFrame(() => {
+      if (!stack.length) return; // closed meanwhile
       scrim.classList.add('in'); panel.classList.add('in');
       panel.querySelector('.icon-btn[aria-label="Close"]').focus({ preventScroll: true });
     });

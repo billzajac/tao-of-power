@@ -24,7 +24,8 @@ import { hasItem, isPassageHash } from '../passage-query.js';
 const OPENERS = new Set(['「', '『']);
 // The English line → Chinese clause map, fetched once (scripts/build-zh-lines.mjs).
 let alignP = null;
-const getAlign = () => (alignP ||= fetch('data/zh-lines.json').then((r) => (r.ok ? r.json() : null)).catch(() => { alignP = null; return null; }));
+const getAlign = () => (alignP ||= fetch('data/zh-lines.json').then((r) => { if (!r.ok) throw new Error(`zh-lines ${r.status}`); return r.json(); })
+  .catch(() => { alignP = null; return null; })); // a failed fetch is tried again at the next tap
 const LAYOUT_KEY = 'tao.colLayout';
 const getLayout = () => { try { return localStorage.getItem(LAYOUT_KEY) === 'printed' ? 'printed' : 'lines'; } catch { return 'lines'; } };
 
@@ -111,6 +112,9 @@ export async function passageView(n, drawId, item = null) {
       const el = line.trim() === '' ? h('p', { class: 'gap' }) : rich(line, { ...ctx, showLine: () => showLine(i) }, { block: true });
       if (!el.classList.contains('gap')) { lineEls.push(el); el.dataset.mark = `line:${i}`; }
       r.append(el);
+      // For a keyboard or a screen reader: a button after each line, shown when it has focus (Listen counts
+      // only the line's own words, so it sits outside the line).
+      if (!el.classList.contains('gap')) r.append(h('button', { type: 'button', class: 'sr-line', text: 'Show this line in the Chinese', onclick: () => showLine(i) }));
     }
     root.append(r);
     manifest.then((m) => {
@@ -199,7 +203,7 @@ export async function passageView(n, drawId, item = null) {
   // Land on the right edge, where reading starts, whenever the layout settles (first attach,
   // the Chinese font arriving), until the reader touches the column themselves.
   let touched = false;
-  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'keydown']) colWrap.addEventListener(ev, () => { touched = true; }, { passive: true });
+  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin']) colWrap.addEventListener(ev, () => { touched = true; }, { passive: true });
   // Listen follow: keep the spoken character in view, but leave the column alone while the
   // reader scrolls it by hand, and for 4 s after. A touch and a pointer are tracked apart,
   // because Android sends pointercancel once a touch turns into a scroll. A gesture starts
@@ -286,9 +290,13 @@ export async function passageView(n, drawId, item = null) {
   };
   showLine = async (i) => {
     if (!clausesOk) return;
+    const fromSheet = sheetOpen(); // a note's button; else a tap on the page
     const l = (await getAlign())?.passages?.[n]?.lines?.[i];
     if (!l || !colBox.isConnected) return;
-    if (sheetOpen()) closeAll({ leaving: true }); // from a note: the column is the place to go now
+    if (sheetOpen() !== fromSheet) return; // a drawer opened or closed meanwhile: the reader has moved on
+    if (fromSheet) closeAll({ leaving: true }); // from a note: the column is the place to go now
+    lastManual = Date.now() + 20000; // Listen in Chinese does not move the column off these clauses for a while
+    dispatchEvent(new Event('trail-hold')); // nor Listen in English the page back to the line
     const els = clauseEls.slice(l.c[0], l.c[1] + 1);
     touched = true; // the column stays where this puts it
     const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
@@ -440,6 +448,7 @@ function englishRow(n, rendering, r, lineEls, rec) {
     // Enter or Space on a button presses it (Listen, a note); that is not a scroll.
     ['keydown', (e) => { if (!((e.key === ' ' || e.key === 'Enter') && e.target?.closest?.('button'))) release(); }],
     ['scroll', () => { if (gestureActive()) { scrolled = true; release(); } }],
+    ['trail-hold', release], // the reader went to the Chinese (showLine)
   ];
   for (const [ev, fn] of listeners) addEventListener(ev, fn, { passive: true });
   addEventListener('hashchange', () => { for (const [ev, fn] of listeners) removeEventListener(ev, fn, { passive: true }); }, { once: true });

@@ -3,8 +3,10 @@
 // This file is the same, byte for byte, in each reading app and in the Library site (a drift test in each
 // sibling repo checks it). It imports nothing and names no text. The sheet and the router call it.
 
-/** What blinks on a tap and is found again on a return. */
+/** What blinks on a tap. */
 export const TARGETS = 'a[href], button.mark, button.han, [data-trail]';
+/** What a return can find again: also the other buttons that open a drawer (a "More about" button, a glossary term). */
+export const RECORDS = 'a[href], button, [data-trail]';
 const WAIT = 160; // ms between the tap and what it opens
 const BLINK_MS = 800, MARK_MS = 600;
 
@@ -29,7 +31,7 @@ export function waitLeft(at, kb = false, t = now(), reduced = reducedMotion()) {
 export function makeReturns() {
   let pending = null;
   return {
-    pop(state, hash) { if (state?.trail) pending = { trail: state.trail, hash }; },
+    pop(state, hash) { pending = state?.trail ? { trail: state.trail, hash } : null; },
     take(hash, real) { const p = pending; pending = null; return real && p && p.hash === hash ? p.trail : null; },
   };
 }
@@ -57,7 +59,7 @@ export function focusQuiet(el) {
 
 const label = (x) => (x?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
 const hrefOf = (x) => x?.getAttribute?.('href') ?? null;
-const targets = (root) => [...root.querySelectorAll(TARGETS)].filter((x) => !x.matches?.('[data-nav]'));
+const targets = (root) => [...root.querySelectorAll(RECORDS)].filter((x) => !x.matches?.('[data-nav]'));
 const shown = (x) => !x.getClientRects || x.getClientRects().length > 0;
 
 /** The element's top on screen, inside `scroller` (window or an element). */
@@ -108,6 +110,7 @@ export function alignTo(el, top, scroller = window) {
     const max = Math.max(min, h - r.height - 8);
     const want = Math.min(Math.max(top ?? min, min), max);
     window.scrollBy(0, r.top - want);
+    reveal(el);
   } else {
     const rel = r.top - scroller.getBoundingClientRect().top;
     const max = Math.max(8, scroller.clientHeight - r.height - 8);
@@ -115,6 +118,16 @@ export function alignTo(el, top, scroller = window) {
     scroller.scrollTop += rel - want;
   }
   return true;
+}
+
+// A target inside a box that scrolls sideways (a column of Chinese) is brought into that box's view too.
+function reveal(el) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (p.scrollWidth <= p.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowX)) continue;
+    const r = el.getBoundingClientRect(), b = p.getBoundingClientRect();
+    if (r.left < b.left || r.right > b.right) p.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2);
+    return;
+  }
 }
 
 /** True when el is fully inside the screen (below the top bar). */
@@ -166,7 +179,7 @@ export function restore(fn, { root = document.querySelector(cfg.view) || documen
  * focus it once. Returns through restore(), so late content still lands in place.
  */
 export function bringBack(rec, { root, y = null, scroller = window, ms } = {}) {
-  let found = false;
+  let found = null;
   restore(() => {
     const el = findRecord(root, rec);
     if (!el) {
@@ -174,17 +187,30 @@ export function bringBack(rec, { root, y = null, scroller = window, ms } = {}) {
       return;
     }
     alignTo(el, rec.top, scroller);
-    if (!found) { found = true; blink(el); focusQuiet(el); }
+    if (!found) blink(el);
+    if (el !== found) focusQuiet(el); // late content built the list again: focus its new copy
+    found = el;
   }, { root, ms });
 }
 
 // ---- Taps and leaving --------------------------------------------------------------------------------------------
 
 let tap = null, tapTimer = 0, last = null;
-/** The tap that is being handled now: { el, at, kb }, or null. Read it before any await. */
+/** The tap that is being handled now: { el, at, kb, page }, or null. Read it before any await. */
 export const takeTap = () => tap;
 /** The last tap, however long ago: for the wait before a page shows (waitLeft(last.at, last.kb)). */
 export const lastTap = () => last;
+let used = null;
+/** A tap has opened its drawer: claimTap() does not give it again. */
+export const useTap = (t) => { if (t) used = t; };
+/**
+ * For a drawer that opens after an await its caller did not carry the tap through: the last tap, when it is
+ * recent (maxAge ms), not used by another drawer, and still on screen; else null.
+ */
+export function claimTap(maxAge = 2000) {
+  const t = last;
+  return t && t !== used && now() - t.at <= maxAge && t.el?.isConnected ? t : null;
+}
 
 const plain = (e) => e.isTrusted && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
@@ -192,7 +218,7 @@ function onTap(e) {
   if (!plain(e)) return;
   const el = e.target?.closest?.('a[href], button, [data-trail]');
   if (!el) return;
-  tap = last = { el, at: now(), kb: e.detail === 0 };
+  tap = last = { el, at: now(), kb: e.detail === 0, page: location.pathname + location.hash };
   clearTimeout(tapTimer);
   tapTimer = setTimeout(() => { tap = null; }, 0); // the tap belongs to this click's handlers only
   const t = el.closest(TARGETS);
@@ -201,7 +227,8 @@ function onTap(e) {
 
 /** True when following this link leaves the page in this tab (here: the location). Pure. */
 export function leaves(a, here = location) {
-  if (a.target && a.target !== '_self') return false;
+  const target = a.getAttribute('target'); // an SVG link's .target is not a string
+  if (target && target !== '_self') return false;
   if (a.hasAttribute('download')) return false;
   const h = a.getAttribute('href') || '';
   const norm = (x) => (x === '' || x === '#' || x === '#/' ? '#/' : x);

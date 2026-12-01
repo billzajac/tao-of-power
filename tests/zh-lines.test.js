@@ -74,3 +74,12 @@ test('alignPassage: an override wins; null leaves the line out', () => {
   assert.deepEqual(a.lines[0].c, [3, 4]);
   assert.equal(a.lines[1], null);
 });
+
+test('align: mirror-image clauses go to the right lines (checked by hand)', () => {
+  assert.deepEqual(clausesOf(56, 0).clauses, ['知者不言']);
+  assert.deepEqual(clausesOf(56, 1).clauses, ['言者不知']);
+  assert.deepEqual(clausesOf(81, 0).clauses, ['信言不美']);
+  assert.deepEqual(clausesOf(81, 1).clauses, ['美言不信']);
+  assert.deepEqual(clausesOf(23, 12).clauses, ['同於德者', '德亦樂得之']);
+  assert.deepEqual(clausesOf(16, 18).clauses, ['天乃道']);
+});
