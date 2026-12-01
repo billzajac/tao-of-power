@@ -56,6 +56,17 @@ clean and quiet; the depth sits one tap away.
    name it in a note.
 7. If a note holds two facts that seem to conflict, resolve them there.
 8. Note ids are free-form; note `kind` must be one of the listed kinds.
+9. Plain words in prose (binding, 2026-11-30). Coined terms that mirror
+   the Chinese ("having", "not-having", "what is so of itself", "self-so",
+   "not-doing") may stand in the rendering and as a short label next to
+   the character. In a sentence of notes, lenses, or quotes, say what the
+   term means in plain English. Billy could not parse "to keep having
+   whole" (Wang Bi on 將欲全有). He understood it at once as "if you want
+   to keep what is there whole, you must go back to what is not there".
+   The same rule covers an adjective used as a noun ("the hard", "the
+   fine"), a chain like "that by which … leans on", and a quote turned
+   word by word. Translate what the Chinese means, keep the Chinese
+   beside it, and give the reader a clear subject and verb.
 
 ## 3. The rendering
 
