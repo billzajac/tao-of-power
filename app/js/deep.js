@@ -149,7 +149,7 @@ export function chapterRank(qv, deep, { filter, hub = deep.hub } = {}) {
  * The hub score of each chapter, made at build time (scripts/core/deep-index.mjs) from the book's own vectors:
  * every doc with a chapter acts as a query, and each other chapter gets its chapter score for it (the mean of its
  * CHAPTER_DOCS best docs); a chapter's hub is the mean over the docs of all the other chapters. A chapter that
- * is close to everything (hexagram 12 in the I Ching) has a high hub. Returns an array indexed by chapter
+ * is close to everything (a theme the whole book keeps coming back to) has a high hub. Returns an array indexed by chapter
  * (hub[0] = 0; a chapter number with no docs is 0), rounded to 6 places. O(docs^2): seconds in Node, never in
  * the browser. Chosen from lambda 0.5 / 1 / 1.5 on the Library eval (docs/search-eval.md in ../library).
  */
