@@ -9,7 +9,7 @@ let shown = null; // the stack level whose body is on screen
 let root, scrim, panel, titleEl, kindEl, ttlEl, crumbsEl, bodyEl, backBtn, lastFocus, closeTimer;
 // Trail: the page element that opened the sheet ({ el, rec, top }), the timers that show what a tap opened
 // after its blink, and whether the last back came from a finger swipe (the finger already moved the panel).
-let origin = null, inTimer = 0, fwdTimer = 0, gestureBack = false;
+let origin = null, inTimer = 0, fwdTimer = 0, gestureBack = false, closes = 0;
 
 // True when the current history entry is the one we pushed for the top level.
 const ownsHistory = () => stack.length > 0 && history.state?.sheet === stack.length;
@@ -183,7 +183,7 @@ function renderCrumbs() {
 // at its old scroll, and the thing tapped there blinks), or none (the first level).
 function render(dir) {
   clearHint();
-  clearTimeout(fwdTimer);
+  clearTimeout(fwdTimer); fwdTimer = 0;
   const top = stack.at(-1);
   kindEl.textContent = top.kind || '';
   titleEl.textContent = top.title || '';
@@ -240,6 +240,7 @@ export function openSheet({ title, kind, build, key, onClose, origin: from }) {
   const tap = from === undefined ? takeTap() : from;
   const el = tap?.nodeType ? tap : tap?.el || null;
   if (!opening && el && bodyEl.contains(el)) stack.at(-1).ret = { ...recordOf(bodyEl, el, bodyEl), scrollTop: bodyEl.scrollTop };
+  closes++; // an open cancels the return of a close still under way
   stack.push({ title, kind, build, key, onClose });
   if (pending) queued++; else history.pushState({ sheet: stack.length }, '');
   const wait = waitLeft(tap?.at, tap?.kb);
@@ -251,10 +252,13 @@ export function openSheet({ title, kind, build, key, onClose, origin: from }) {
     render();
     lastFocus = document.activeElement;
     root.append(scrim, panel);
-    const show = () => requestAnimationFrame(() => { scrim.classList.add('in'); panel.classList.add('in'); });
+    // Focus moves into the sheet when it shows, so a screen reader does not announce it early.
+    const show = () => requestAnimationFrame(() => {
+      scrim.classList.add('in'); panel.classList.add('in');
+      panel.querySelector('.icon-btn[aria-label="Close"]').focus({ preventScroll: true });
+    });
     clearTimeout(inTimer);
     if (wait) inTimer = setTimeout(show, wait); else show();
-    panel.querySelector('.icon-btn[aria-label="Close"]').focus({ preventScroll: true });
   } else if (wait) {
     const top = stack.at(-1);
     fwdTimer = setTimeout(() => { fwdTimer = 0; if (stack.at(-1) === top) render('fwd'); }, wait);
@@ -301,13 +305,14 @@ function hide({ leaving = false } = {}) {
 // Once the sheet has slid away: the thing that opened it is on screen (moved only when it is not), blinks, and
 // has focus. A page change or the reader's own touch first cancels it.
 function comeBack(from) {
-  const stops = ['hashchange', 'touchstart', 'wheel', 'keydown'];
+  const stops = ['hashchange', 'touchstart', 'wheel', 'keydown', 'pointerdown'];
+  const mine = ++closes; // a later close or open wins
   let timer = 0;
   const cancel = () => { clearTimeout(timer); for (const e of stops) removeEventListener(e, cancel, true); };
   for (const e of stops) addEventListener(e, cancel, { capture: true, passive: true });
   timer = setTimeout(() => {
     cancel();
-    if (stack.length) return;
+    if (stack.length || mine !== closes) return;
     const view = document.getElementById('view');
     const el = from.el?.isConnected ? from.el : from.rec && view ? findRecord(view, from.rec) : null;
     if (!el) return;

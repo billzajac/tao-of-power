@@ -5,7 +5,7 @@ import { getPassage, getLexicon, getArt, getEchoes, getWing, getCulture } from '
 import { openSheet, closeAll, sheetOpen } from '../sheet.js';
 import { rich, openChar, hanify, linkRefs, openNote } from '../notes.js';
 import { isHan, passageChars, segmentsFor, plainLine, wordsOf, zhClauses, CLAUSE_END } from '../markup.js';
-import { alignTo, blink, focusQuiet } from '../trail.js';
+import { alignTo, blink, focusQuiet, waitLeft, reducedMotion } from '../trail.js';
 import { planLine, wrapWords, wordCell } from '../words.js';
 import { state } from '../app.js';
 import { syncCard } from './sync-ui.js';
@@ -127,7 +127,10 @@ export async function passageView(n, drawId, item = null) {
       if (e.defaultPrevented || e.target.closest('button, a') || Date.now() - lastScroll < 300) return;
       if (String(globalThis.getSelection?.() || '').trim()) return;
       const line = e.target.closest('[data-mark^="line:"]');
-      if (line) showLine(Number(line.dataset.mark.slice(5)));
+      if (!line) return;
+      blink(line); // the line tapped blinks first, as a link does
+      const at = performance.now();
+      setTimeout(() => showLine(Number(line.dataset.mark.slice(5))), waitLeft(at, e.detail === 0));
     });
   } else {
     root.append(h('div', { class: 'pending' },
@@ -271,9 +274,13 @@ export async function passageView(n, drawId, item = null) {
       type: 'button', class: 'back-chip', text: '↑ Back to the English',
       onclick: () => { dropChip(); alignTo(lineEl, null); blink(lineEl); lineEl.tabIndex = -1; focusQuiet(lineEl); },
     });
-    document.body.append(chip);
+    colBox.after(chip); // right after the column in the tab order; fixed on screen
     if ('IntersectionObserver' in window) {
-      chipSeen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) dropChip(); }, { threshold: 0.6 });
+      // Gone once the line has left the screen and is back on it (the scroll there starts with it in view).
+      let away = false;
+      chipSeen = new IntersectionObserver((es) => {
+        for (const x of es) { if (!x.isIntersecting) away = true; else if (away) { dropChip(); return; } }
+      }, { threshold: 0.6 });
       chipSeen.observe(lineEl);
     }
   };
@@ -285,15 +292,19 @@ export async function passageView(n, drawId, item = null) {
     const els = clauseEls.slice(l.c[0], l.c[1] + 1);
     touched = true; // the column stays where this puts it
     const bar = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
-    window.scrollBy(0, colBox.getBoundingClientRect().top - bar - 12);
     const c0 = els[0].getBoundingClientRect(), box = colWrap.getBoundingClientRect();
     colWrap.scrollLeft += c0.left + c0.width / 2 - (box.left + box.width / 2);
     updateMore();
+    window.scrollBy({ top: colBox.getBoundingClientRect().top - bar - 12, behavior: reducedMotion() ? 'auto' : 'smooth' });
     for (const el of els) blink(el);
     const hot = l.hot.map((k) => hanButtons[k]).filter(Boolean);
     for (const b of hot) b.classList.add('trail-hot');
     setTimeout(() => { for (const b of hot) b.classList.remove('trail-hot'); }, 2400);
-    focusQuiet(els[0].querySelector('button.han'));
+    // A screen reader hears what this is: the clause, named by the English line.
+    const lineText = plainLine(p?.rendering?.[i] || '');
+    els[0].tabIndex = -1;
+    els[0].setAttribute('aria-label', `The Chinese for: ${lineText}`);
+    focusQuiet(els[0]);
     track('zhline', n);
     backChip(r?.querySelector(`[data-mark="line:${i}"]`));
   };

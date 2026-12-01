@@ -1,7 +1,7 @@
 // Router, service worker, and app-wide state.
 import { h, clear, toast } from './ui.js';
 import { closeAll } from './sheet.js';
-import { startTrail, makeReturns, lastTap, waitLeft, bringBack } from './trail.js';
+import { startTrail, makeReturns, lastTap, waitLeft, bringBack, placeOnLoad } from './trail.js';
 import * as journalStore from './journal.js';
 import { makeSyncer, available as passkeysAvailable, REC, WIPED, BLOCKED } from './sync.js';
 import { setDraftGate, typedText } from './drafts.js';
@@ -163,10 +163,12 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const returns = makeReturns();
 addEventListener('popstate', (e) => returns.pop(e.state, location.hash));
 let seq = 0; // only the newest route fills the view
+let here = placeOnLoad(); // a reload: the place the page was at when it hid
 
 async function route(e) {
   closeAll({ leaving: true });
   const mine = ++seq;
+  const reloadY = here; here = null;
   const back = returns.take(location.hash, Boolean(e?.oldURL)); // code that dispatches hashchange sends no oldURL
   // The old page stays a moment, so the link just tapped is seen to blink. Before the view runs, so the view's
   // own scrolling finds the new page in place.
@@ -174,6 +176,7 @@ async function route(e) {
   const wait = back ? 0 : waitLeft(t?.at, t?.kb);
   if (wait) await new Promise((r) => setTimeout(r, wait));
   if (mine !== seq) return;
+  if (wait) closeAll({ leaving: true }); // a note tapped on the old page during the wait
   const view = document.getElementById('view');
   const hash = location.hash || '#/';
   let node;
@@ -198,11 +201,12 @@ async function route(e) {
   // A passage page keeps its place while the same passage builds again; another passage starts at the top
   // (a link in a note or a sheet can go there from far down the page). Other pages always start at the top.
   const passageNo = hash.match(/^#\/p\/(\d+)/)?.[1] || null;
-  if (back) { /* bringBack below */ } else if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
+  if (back || reloadY != null) { /* bringBack below */ } else if (!passageNo || (shownPassage && passageNo !== shownPassage)) window.scrollTo(0, 0);
   shownPassage = passageNo;
   trackView(hash, routes.map(([re]) => re));
   view.focus({ preventScroll: true });
   if (back) bringBack(back.rec, { root: view, y: back.y }); // scroll, then the tapped link blinks and has focus
+  else if (reloadY != null) bringBack(null, { root: view, y: reloadY }); // the same page again, at its place
   node.afterShow?.(); // a passage link to an item opens it now: the page is in place, so the sheet keeps focus
 }
 

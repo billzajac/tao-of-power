@@ -6,7 +6,7 @@
 /** What blinks on a tap and is found again on a return. */
 export const TARGETS = 'a[href], button.mark, button.han, [data-trail]';
 const WAIT = 160; // ms between the tap and what it opens
-const BLINK_MS = 800;
+const BLINK_MS = 800, MARK_MS = 600;
 
 let cfg = { view: '#view', bar: '.bar', sheetOrigin: () => null };
 /** view: the page root selector. bar: the sticky top bar selector. sheetOrigin: () => { el, rec } | null. */
@@ -45,7 +45,7 @@ export function blink(el) {
   void el.offsetWidth; // restart the animation
   el.classList.add(cls);
   clearTimeout(timers.get(el));
-  timers.set(el, setTimeout(() => el.classList.remove(cls), BLINK_MS));
+  timers.set(el, setTimeout(() => el.classList.remove(cls), cls === 'trail-mark' ? MARK_MS : BLINK_MS));
 }
 
 /** Focus el without scrolling, when it can take focus. */
@@ -72,7 +72,8 @@ function topIn(el, scroller) {
 export function recordOf(root, el, scroller = globalThis.window) {
   const list = targets(root);
   const idx = list.indexOf(el);
-  return { idx, text: label(el), href: hrefOf(el), before: label(list[idx - 1]), after: label(list[idx + 1]), top: topIn(el, scroller) };
+  const at = (i) => (idx >= 0 ? label(list[i]) : '');
+  return { idx, text: label(el), href: hrefOf(el), before: at(idx - 1), after: at(idx + 1), top: topIn(el, scroller) };
 }
 
 /**
@@ -90,9 +91,10 @@ export function findRecord(root, rec) {
   for (let i = 0; i < list.length; i++) if (same(i) && shown(list[i])) cands.push(i);
   if (cands.length === 1) return list[cands[0]];
   const near = (a, b) => Math.abs(a - rec.idx) - Math.abs(b - rec.idx);
-  const both = cands.filter((i) => texts[i - 1] === rec.before && texts[i + 1] === rec.after);
+  const prev = (i) => texts[i - 1] ?? '', next = (i) => texts[i + 1] ?? '';
+  const both = cands.filter((i) => prev(i) === rec.before && next(i) === rec.after);
   if (both.length) return list[both.sort(near)[0]];
-  const one = cands.filter((i) => texts[i - 1] === rec.before || texts[i + 1] === rec.after);
+  const one = cands.filter((i) => prev(i) === rec.before || next(i) === rec.after);
   return one.length === 1 ? list[one[0]] : null;
 }
 
@@ -197,14 +199,15 @@ function onTap(e) {
   if (t) blink(t);
 }
 
-/** True when following this link leaves the page in this tab. */
-function leaves(a) {
+/** True when following this link leaves the page in this tab (here: the location). Pure. */
+export function leaves(a, here = location) {
   if (a.target && a.target !== '_self') return false;
   if (a.hasAttribute('download')) return false;
   const h = a.getAttribute('href') || '';
-  if (h.startsWith('#')) return h.startsWith('#/');
+  const norm = (x) => (x === '' || x === '#' || x === '#/' ? '#/' : x);
+  if (h.startsWith('#')) return h.startsWith('#/') && norm(h) !== norm(here.hash); // a second tap: already there
   if (!/^https?:$/.test(a.protocol)) return false;
-  return !(a.origin === location.origin && a.pathname === location.pathname && a.search === location.search);
+  return !(a.origin === here.origin && a.pathname === here.pathname && a.search === here.search);
 }
 
 /**
@@ -232,12 +235,26 @@ function onLeave(e) {
   if (a && leaves(a)) leave(a);
 }
 
+// When the page hides (another tab, the phone's home screen, a reload) or a scroll settles, note the scroll in
+// this history entry:
+// with scrollRestoration 'manual' the browser does not keep it, and a phone may reload a tab it put away.
+function notePlace() {
+  try { history.replaceState({ ...(history.state || {}), here: scrollY }, ''); } catch { /* nothing to restore later */ }
+}
+/** The scroll noted when this entry's page last hid, for the first route after a reload; else null. */
+export const placeOnLoad = (state = globalThis.history?.state) => (Number.isFinite(state?.here) ? state.here : null);
+
 let started = false;
-/** Listen for taps (blink) and departures (record). Once per page. */
+/** Listen for taps (blink) and departures (record), and note the place when the page hides. Once per page. */
 export function startTrail(c = {}) {
   configureTrail(c);
   if (started || typeof document === 'undefined') return;
   started = true;
   document.addEventListener('click', onTap, { capture: true, passive: true });
   addEventListener('click', onLeave);
+  addEventListener('pagehide', notePlace);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') notePlace(); });
+  // Also once a scroll settles: a write while the page unloads does not always last.
+  let settle = 0;
+  addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(notePlace, 400); }, { passive: true });
 }

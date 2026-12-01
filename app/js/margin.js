@@ -178,7 +178,7 @@ export function marginTabs(root, n, { fallback, onChange } = {}) {
    */
   const openAt = (entryId) => {
     const e = state.journal.entries.find((x) => x.id === entryId);
-    if (!e?.at) return;
+    if (!e?.at) { toast('That note is gone (removed in another tab?).'); onChange?.(); return; }
     const byKey = blocks();
     const key = keyOf(e, byKey);
     const b = byKey.get(key);

@@ -784,23 +784,28 @@ a.ref.ext { overflow-wrap: anywhere; }
 
 /* Trail (trail.js): the thing tapped blinks, and blinks again when the reader comes back to it.
    A drawer level that opens slides in from the right; Back slides the earlier level in from the left. */
-.trail-blink { animation: trail-blink .7s ease 1; border-radius: 3px; }
-@keyframes trail-blink {
-  0%, 50%, 100% { background-color: transparent; outline: 2px solid transparent; }
-  25%, 75% { background-color: var(--wash); outline: 2px solid var(--seal); outline-offset: 1px; }
+.trail-blink { animation: trail-blink .7s ease 1; }
+@keyframes trail-blink { /* a ring only: the element keeps its own fill and corners */
+  0%, 50%, 100% { box-shadow: 0 0 0 3px transparent; }
+  18%, 70% { box-shadow: 0 0 0 3px var(--seal); }
 }
-.trail-mark { background-color: var(--wash); outline: 2px solid var(--seal); outline-offset: 1px; border-radius: 3px; }
+/* A scrim that is not shown yet (the sheet waits for its tap's blink) or is going away lets taps through. */
+.scrim:not(.in) { pointer-events: none; }
+.trail-mark { box-shadow: 0 0 0 3px var(--seal); }
+.sheet { overflow-x: clip; } /* the slide stays inside the sheet on wide screens */
 .sheet .slide-from-right { animation: slide-from-right .22s ease-out; }
 .sheet .slide-from-left { animation: slide-from-left .22s ease-out; }
 @keyframes slide-from-right { from { transform: translateX(40%); opacity: 0; } }
 @keyframes slide-from-left { from { transform: translateX(-40%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet .slide-from-right, .sheet .slide-from-left { animation: none; } }
-@media (forced-colors: active) { .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
+@media (forced-colors: active) { .trail-blink { animation: none; } .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
 /* English → Chinese: the characters whose gloss matches a word of the tapped line, and the way back. */
-.han.trail-hot { color: var(--seal); background: var(--wash); border-radius: 3px; }
+.han.trail-hot { color: var(--seal); background: var(--wash); border-radius: 3px; font-weight: 600; }
 .back-chip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 15;
   min-height: var(--tap); padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--seal); background: var(--paper); color: var(--seal);
   font: inherit; font-size: .95rem; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
+/* Above a playing Listen row (it sticks to the bottom) and above a toast. */
+body:has(.listen-row.active) .back-chip, body:has(#toast:not([hidden])) .back-chip { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 
 /* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
 .share-menu { position: relative; }
