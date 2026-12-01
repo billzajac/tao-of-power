@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('../app/', import.meta.url));
-const SKIP = new Set(['sw.js', 'index.html', '_headers']);
+const SKIP = new Set(['sw.js', 'index.html', '_headers', 'build.json']); // build.json: written at deploy (CI)
 // Cached on first use, never at install: art, the search model, the chapter-search model and its runtime (ort/),
 // the search index, and audio (sw.js keeps a cache for each).
 export const LAZY = ['art/', 'model/', 'ort/', 'data/search/', 'audio/'];

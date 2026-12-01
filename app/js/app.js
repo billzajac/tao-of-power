@@ -1,6 +1,7 @@
 // Router, service worker, and app-wide state.
 import { h, clear, toast } from './ui.js';
 import { closeAll } from './sheet.js';
+import { showBuild } from './build-stamp.js';
 import { startTrail, makeReturns, lastTap, waitLeft, bringBack, placeOnLoad, returnPlace, findRecord, blink, focusQuiet } from './trail.js';
 import * as journalStore from './journal.js';
 import { makeSyncer, available as passkeysAvailable, REC, WIPED, BLOCKED } from './sync.js';
@@ -159,6 +160,7 @@ let shownPassage = null; // the passage number on screen, or null
 // Trail: taps blink, and Back or Forward to a page brings back the place the reader left it at (trail.js).
 // The router scrolls on a return, so the browser does not.
 startTrail();
+showBuild(); // the commit in the footer
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const returns = makeReturns();
 addEventListener('popstate', (e) => returns.pop(e.state, location.hash));

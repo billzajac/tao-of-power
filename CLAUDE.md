@@ -87,6 +87,8 @@ the old files.
   Each line has a hidden "Show this line in the Chinese" button after it (shown on
   focus) for keyboards and screen readers. Lines with the same characters in another
   order (知者不言 / 言者不知) need a check by hand: the match cannot tell them apart.
+- **Build in the footer** (`app/js/build-stamp.js`, a byte copy of book-of-changes core):
+  CI writes `app/build.json` (`{ sha }`, git-ignored, never precached) before `wrangler deploy`.
 - **Journal data** lives in the user's browser, and on the server only when
   the reader turns on sync. Keep the export format backward compatible:
   `validate()` must accept old files, and new entry fields must be optional.

@@ -41,6 +41,8 @@ jobs:
         run: |
           npm run precache
           git diff --exit-code app/sw.js || { echo "::error::app/sw.js is stale: run npm run build and commit"; exit 1; }
+      - name: Build stamp (the footer's commit; not committed, not precached)
+        run: echo "{\"sha\":\"$GITHUB_SHA\"}" > app/build.json
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

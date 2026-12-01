@@ -15,3 +15,5 @@ update-check/
 # manifest.json and vocab.json are committed.
 app/model/bge/model.*.bin
 app/ort/
+# Written at deploy by CI: the commit in the footer (core/build-stamp.js).
+app/build.json
