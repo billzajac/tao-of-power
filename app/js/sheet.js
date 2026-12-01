@@ -214,9 +214,9 @@ function render(dir) {
     el.classList.remove('slide-from-right', 'slide-from-left');
     if (slide) { void el.offsetWidth; el.classList.add(slide); }
   }
-  // Deeper: the crumb of the level just left blinks once the new level has slid in: Back goes there.
+  // Deeper: the crumb of the new level (where the reader is now) blinks once the level has slid in.
   if (dir === 'fwd') {
-    const crumb = [...crumbsEl.querySelectorAll('button.crumb')].at(-1);
+    const crumb = crumbsEl.querySelector('.crumb.here');
     if (crumb) setTimeout(() => { if (crumb.isConnected) blink(crumb); }, reducedMotion() ? 0 : 220);
   }
   const ret = dir === 'back' ? top.ret : null;

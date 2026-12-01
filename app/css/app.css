@@ -374,7 +374,9 @@ button.crumb:active { color: var(--seal); }
 .sheet .crumb.here { color: var(--ink); font-weight: 600; max-width: 13em; }
 .sheet .crumbs .sep { color: var(--ink-3); flex: none; }
 .icon-btn { appearance: none; border: 0; background: none; min-width: var(--tap); min-height: var(--tap); border-radius: 50%; cursor: pointer; font-size: 1.3rem; color: var(--ink-2); }
-.sheet .body { overflow-y: auto; padding: 1rem 1.1rem 1.5rem; overscroll-behavior: contain; font-size: 1.07rem; }
+.sheet .body { overflow-y: auto; padding: 1rem 1.1rem 1.5rem; font-size: 1.07rem;
+  /* Up and down stay in the sheet; sideways goes on, so a trackpad's two-finger swipe still means Back. */
+  overscroll-behavior-y: contain; overscroll-behavior-x: auto; }
 .sheet .big-han { font: 400 4.2rem/1.1 var(--brush); float: right; margin: 0 0 .4rem 1rem; }
 .sheet .py { color: var(--seal); letter-spacing: .06em; }
 .sheet dl { margin: .6rem 0; }
