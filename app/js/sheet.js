@@ -97,6 +97,27 @@ function inSideScroller(el) {
   return false;
 }
 
+/**
+ * What a touch that has moved (dx, dy) from its start is, before it is decided. Pure.
+ * 'x': a swipe back (left to right). 'y': a pull down to close. 'drop': a move the page or a scroller owns.
+ * 'wait': too small to tell yet. 'claim': too small, but downward on a body at its top: hold the page still, so
+ * pull-to-refresh never starts (never a sideways start or a sideways scroller: iOS decides native panning on the
+ * first move, and claiming it would freeze that scroller). Safari sends moves of 1 px: a scrolled body must not
+ * drop a swipe before it is wide enough to tell (Chrome waits about 15 px before its first move).
+ */
+export function dragMode({ dx, dy, sideOk, inSide, fromBody, scrollTop }) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (dy < -4 && ay > ax) return 'drop'; // upward: a scroll
+  if (ax < 10 && ay < 8) {
+    if (dy > 0 && ay > ax && !inSide && !(fromBody && scrollTop > 0)) return 'claim';
+    return 'wait';
+  }
+  if (sideOk && dx > 0 && ax > ay * 1.5) return 'x';
+  if (ax > ay) return 'drop'; // a sideways move we do not own
+  if (dy < 0 || (fromBody && scrollTop > 0)) return 'drop'; // a scroll of the body
+  return 'y';
+}
+
 // Pull down to close, or swipe left to right to go back one note (close on the first).
 // The sheet follows the finger; a long or fast move acts, a short one springs back.
 // A pull that starts in the scrolled body only counts when the body is at its top,
@@ -124,18 +145,11 @@ function enableDrag() {
     dx = e.touches[0].clientX - x0;
     dy = e.touches[0].clientY - y0;
     if (!mode) {
-      const ax = Math.abs(dx), ay = Math.abs(dy);
-      if (sideOk && dx > 10 && ax > ay * 1.5) mode = 'x';
-      else if (ax > 10 && ax > ay) { reset(); return; } // a sideways move we do not own
-      else {
-        if (dy < -4 || (fromBody && bodyEl.scrollTop > 0)) { reset(); return; } // an upward move is a scroll
-        // Claim a clearly downward move at once, so the page and pull-to-refresh never start.
-        // iOS decides native panning on the first move, so never claim a sideways start
-        // or a touch on a sideways scroller (it would freeze that scroller).
-        if (dy > 0 && ay > ax && !inSide && e.cancelable) e.preventDefault();
-        if (dy < 8) return;
-        mode = 'y';
-      }
+      const m = dragMode({ dx, dy, sideOk, inSide, fromBody, scrollTop: bodyEl.scrollTop });
+      if (m === 'drop') { reset(); return; }
+      if (m === 'claim' && e.cancelable) e.preventDefault();
+      if (m === 'claim' || m === 'wait') return;
+      mode = m;
       panel.classList.add('dragging');
     }
     if (e.cancelable) e.preventDefault();
@@ -198,6 +212,11 @@ function render(dir) {
   for (const el of [bodyEl, ttlEl]) {
     el.classList.remove('slide-from-right', 'slide-from-left');
     if (slide) { void el.offsetWidth; el.classList.add(slide); }
+  }
+  // Deeper: the crumb of the level just left blinks once the new level has slid in: Back goes there.
+  if (dir === 'fwd') {
+    const crumb = [...crumbsEl.querySelectorAll('button.crumb')].at(-1);
+    if (crumb) setTimeout(() => { if (crumb.isConnected) blink(crumb); }, reducedMotion() ? 0 : 220);
   }
   const ret = dir === 'back' ? top.ret : null;
   if (ret) {

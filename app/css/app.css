@@ -758,7 +758,8 @@ a.ref.ext { overflow-wrap: anywhere; }
 .mtab.add { background: var(--wash); color: var(--seal); border: 1px dashed var(--seal); border-right: 0; font-size: 1rem; }
 .mtab:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 /* The margin notes, listed at the end of the passage: a tap goes up to the note, open, beside its block. */
-.mlist { margin-top: 2rem; }
+.end-tabs { margin: 1.2rem 0 .6rem; }
+.end-tabs[hidden], .mlist-items[hidden] { display: none; }
 .mlist-items { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .mlist-item { appearance: none; display: grid; gap: .2rem; width: 100%; min-height: var(--tap); text-align: left; font: inherit; color: var(--ink);
   background: var(--paper-2); border: 1px solid var(--rule); border-left: 3px solid var(--seal); border-radius: 8px; padding: .6rem .8rem; cursor: pointer; }
@@ -792,6 +793,9 @@ a.ref.ext { overflow-wrap: anywhere; }
 /* A scrim that is not shown yet (the sheet waits for its tap's blink) or is going away lets taps through. */
 .scrim:not(.in) { pointer-events: none; }
 .trail-mark { box-shadow: 0 0 0 3px var(--seal); }
+/* A crumb sits in a bar that clips outside it: its ring is drawn inside. */
+.sheet .crumb.trail-blink { animation-name: trail-blink-in; }
+@keyframes trail-blink-in { 18%, 70% { box-shadow: inset 0 0 0 2px var(--seal); color: var(--seal); } }
 .sheet { overflow-x: clip; } /* the slide stays inside the sheet on wide screens */
 .sheet .slide-from-right { animation: slide-from-right .22s ease-out; }
 .sheet .slide-from-left { animation: slide-from-left .22s ease-out; }

@@ -27,6 +27,10 @@ let alignP = null;
 const getAlign = () => (alignP ||= fetch('data/zh-lines.json').then((r) => { if (!r.ok) throw new Error(`zh-lines ${r.status}`); return r.json(); })
   .catch(() => { alignP = null; return null; })); // a failed fetch is tried again at the next tap
 const LAYOUT_KEY = 'tao.colLayout';
+// Which list the end of a passage shows: the journal entries or the margin notes.
+const END_TAB_KEY = 'tao.endTab';
+const getEndTab = () => { try { return localStorage.getItem(END_TAB_KEY) === 'margin' ? 'margin' : 'journal'; } catch { return 'journal'; } };
+const setEndTab = (k) => { try { localStorage.setItem(END_TAB_KEY, k); } catch { /* ignore */ } };
 const getLayout = () => { try { return localStorage.getItem(LAYOUT_KEY) === 'printed' ? 'printed' : 'lines'; } catch { return 'lines'; } };
 
 // Vertical presentation forms: in a vertical column, commas and stops sit at the top right of the cell.
@@ -385,24 +389,40 @@ export async function passageView(n, drawId, item = null) {
   root.append(jbox);
 
   // Margin tabs: the reader's own notes beside any marked block. Tabs whose block is gone sit by the journal.
-  // The same notes are listed at the end of the page; a tap goes up to the note, open, beside its block.
-  const mlist = h('section', { class: 'mlist', 'aria-labelledby': `mlist-${n}`, hidden: true });
+  // The same notes are listed at the end of the page, with the journal entries: two chips show one list at a time,
+  // so the end of the page stays short. A tap on a note goes up to it, open, beside its block.
+  const mlist = h('ul', { class: 'mlist-items', hidden: true });
+  const endChips = h('div', { class: 'filters end-tabs', role: 'group', 'aria-label': 'Show', hidden: true });
+  jbox.list.before(endChips);
+  jbox.list.after(mlist);
   const tabs = marginTabs(root, n, { fallback: 'sec:journal', onChange: () => { jbox.refresh(); drawMarginList(); } });
+  let shown = getEndTab();
+  function drawEnd() {
+    const entries = state.journal.entries.filter((e) => e.passage === n && !e.at).length;
+    const notes = state.journal.entries.filter((e) => e.passage === n && e.at).length;
+    endChips.hidden = !notes;
+    const which = !notes ? 'journal' : shown === 'margin' || !entries ? 'margin' : 'journal';
+    jbox.list.hidden = which !== 'journal';
+    mlist.hidden = which !== 'margin';
+    if (!notes) return;
+    fill(endChips, ...[['journal', `Entries (${entries})`], ['margin', `Margin notes (${notes})`]].map(([k, label]) => h('button', {
+      type: 'button', class: 'chip', 'aria-pressed': String(which === k), text: label,
+      onclick: () => { shown = k; setEndTab(k); drawEnd(); },
+    })));
+  }
   function drawMarginList() {
     const all = state.journal.entries.filter((e) => e.passage === n && e.at);
-    mlist.hidden = !all.length;
-    if (!all.length) { fill(mlist); return; }
     const order = new Map([...root.querySelectorAll('[data-mark]')].map((b, i) => [b.dataset.mark, i])); // page order
     const at = (e) => order.get(tabs.keyOf(e)) ?? Infinity;
     all.sort((a, b) => at(a) - at(b) || byNewest(a, b));
-    fill(mlist, h('h2', { id: `mlist-${n}`, text: 'Margin notes' }),
-      h('ul', { class: 'mlist-items' }, all.map((e) => h('li', {},
-        h('button', { type: 'button', class: 'mlist-item', 'data-trail': '', onclick: () => tabs.openAt(e.id) },
-          h('span', { class: 'mlist-at', text: e.at.snip ? `Beside: ${e.at.snip}` : 'Beside the journal' }),
-          h('span', { class: 'mlist-text', text: e.text.length > 120 ? `${e.text.slice(0, 120)}…` : e.text }),
-          h('time', { datetime: e.createdAt, text: fmtDate(e.createdAt) }))))));
+    fill(mlist, ...all.map((e) => h('li', {},
+      h('button', { type: 'button', class: 'mlist-item', 'data-trail': '', onclick: () => tabs.openAt(e.id) },
+        h('span', { class: 'mlist-at', text: e.at.snip ? `Beside: ${e.at.snip}` : 'Beside the journal' }),
+        h('span', { class: 'mlist-text', text: e.text.length > 120 ? `${e.text.slice(0, 120)}…` : e.text }),
+        h('time', { datetime: e.createdAt, text: fmtDate(e.createdAt) })))));
+    drawEnd();
   }
-  root.append(mlist);
+  jbox.afterRefresh(drawEnd);
   drawMarginList();
   tabBar.append(tabs.toggle);
   if (item) root.afterShow = linkedItemOpener(n, item, drawId);
@@ -704,7 +724,8 @@ function journalBox(n, draw) {
   ta.addEventListener('input', () => writer.schedule());
   const list = h('div');
   // Built again after a save, but never over an open entry edit with typed text (that edit has no draft).
-  const refresh = () => { if (!typedText(list)) list.replaceChildren(entryList(state.journal.entries.filter((e) => e.passage === n && !e.at).sort(byNewest), { showPassage: false, onChange: refresh })); };
+  let after = null; // the page's end tabs count the entries again
+  const refresh = () => { if (!typedText(list)) list.replaceChildren(entryList(state.journal.entries.filter((e) => e.passage === n && !e.at).sort(byNewest), { showPassage: false, onChange: refresh })); after?.(); };
   // During a removal in another tab the save waits (store.js): the text and its draft stay until it is saved.
   // Then each is cleared only if it still holds what was saved (the reader may have typed on).
   const change = state.editor(); // the box belongs to the account it opened under (with its question line)
@@ -734,6 +755,8 @@ function journalBox(n, draw) {
       h('button', { class: 'btn primary', type: 'button', text: 'Save', onclick: save })),
     list);
   el.refresh = refresh;
+  el.list = list;
+  el.afterRefresh = (f) => { after = f; };
   el.ask = (next) => {
     q = { id: next.id, claim: next.claim };
     qWriter.schedule();
