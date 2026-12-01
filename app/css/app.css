@@ -760,8 +760,23 @@ a.ref.ext { overflow-wrap: anywhere; }
 .mtab.add { background: var(--wash); color: var(--seal); border: 1px dashed var(--seal); border-right: 0; font-size: 1rem; }
 .mtab:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 /* The margin notes, listed at the end of the passage: a tap goes up to the note, open, beside its block. */
-.end-tabs { margin: 1.2rem 0 .6rem; }
+/* The end of a passage: two tabs over the journal entries and the margin notes. Words on a hairline, in the
+   journal heading's small caps but smaller and muted: labels for the list under them, close to it. The chosen
+   one is ink, underlined in seal red on the hairline, so it and its list read as one. */
+.end-tabs { display: flex; gap: 1.6rem; margin: 1.8rem 0 .9rem; border-bottom: 1px solid var(--rule); }
 .end-tabs[hidden], .mlist-items[hidden] { display: none; }
+.end-tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  min-height: var(--tap); padding: 0 .1rem; display: inline-flex; align-items: center; gap: .45em; cursor: pointer;
+  font: inherit; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.end-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--seal); }
+.end-tab:not(:disabled):hover { color: var(--ink-2); }
+.end-tab[aria-selected="true"]:hover { color: var(--ink); }
+.end-tab-n { color: var(--seal); letter-spacing: 0; font-variant-numeric: oldstyle-nums; }
+.end-tab:disabled { cursor: default; opacity: .45; }
+.end-tab:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 3px; }
+/* Under the tabs, their hairline is the list's top edge: the first entry draws no second rule. */
+.end-tabs + [role="tabpanel"] .entries { margin-top: 0; }
+.end-tabs + [role="tabpanel"] .entry:first-child { border-top: 0; padding-top: .2rem; }
 .mlist-items { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .mlist-item { appearance: none; display: grid; gap: .2rem; width: 100%; min-height: var(--tap); text-align: left; font: inherit; color: var(--ink);
   background: var(--paper-2); border: 1px solid var(--rule); border-left: 3px solid var(--seal); border-radius: 8px; padding: .6rem .8rem; cursor: pointer; }

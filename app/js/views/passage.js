@@ -391,10 +391,21 @@ export async function passageView(n, drawId, item = null) {
   // Margin tabs: the reader's own notes beside any marked block. Tabs whose block is gone sit by the journal.
   // The same notes are listed at the end of the page, with the journal entries: two chips show one list at a time,
   // so the end of the page stays short. A tap on a note goes up to it, open, beside its block.
-  const mlist = h('ul', { class: 'mlist-items', 'aria-label': 'Margin notes', hidden: true });
-  const endChips = h('div', { class: 'filters end-tabs', role: 'group', 'aria-label': 'Show at the end of the page', hidden: true });
-  // Built once, so a focused chip keeps focus when the counts change.
-  const endChip = (k) => h('button', { type: 'button', class: 'chip', onclick: () => { shown = k; setEndTab(k); drawEnd(); } });
+  // Two tabs over the two lists: words on a hairline, the chosen one underlined (they are labels for the list
+  // under them, not actions). Built once, so a focused tab keeps focus when the counts change.
+  const mlist = h('ul', { class: 'mlist-items', id: `endp-margin-${n}`, role: 'tabpanel', 'aria-labelledby': `endt-margin-${n}`, hidden: true });
+  jbox.list.id = `endp-journal-${n}`;
+  const endChips = h('div', { class: 'end-tabs', role: 'tablist', 'aria-label': 'Your writing on this passage', hidden: true });
+  const pick = (k) => { shown = k; setEndTab(k); drawEnd(); };
+  const endChip = (k) => h('button', {
+    type: 'button', role: 'tab', class: 'end-tab', id: `endt-${k}-${n}`, 'aria-controls': `endp-${k}-${n}`, onclick: () => pick(k),
+    onkeydown: (e) => { // arrow keys move between the two tabs
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const other = chipOf[k === 'journal' ? 'margin' : 'journal'];
+      if (!other.disabled) { other.focus(); other.click(); }
+    },
+  }, h('span', { class: 'end-tab-word' }), h('span', { class: 'end-tab-n' }));
   const chipOf = { journal: endChip('journal'), margin: endChip('margin') };
   fill(endChips, chipOf.journal, chipOf.margin);
   jbox.list.before(endChips);
@@ -409,11 +420,16 @@ export async function passageView(n, drawId, item = null) {
     const which = !notes ? 'journal' : shown === 'margin' || !entries ? 'margin' : 'journal';
     jbox.list.hidden = which !== 'journal';
     mlist.hidden = which !== 'margin';
+    // As tabs, the lists are panels; with no margin notes the entries are a plain list again.
+    if (notes) { jbox.list.setAttribute('role', 'tabpanel'); jbox.list.setAttribute('aria-labelledby', `endt-journal-${n}`); }
+    else { jbox.list.removeAttribute('role'); jbox.list.removeAttribute('aria-labelledby'); }
     if (!notes) return;
     for (const [k, label, count] of [['journal', 'Entries', entries], ['margin', 'Margin notes', notes]]) {
       const b = chipOf[k];
-      b.textContent = `${label} (${count})`;
-      b.setAttribute('aria-pressed', String(which === k));
+      b.querySelector('.end-tab-word').textContent = label;
+      b.querySelector('.end-tab-n').textContent = String(count);
+      b.setAttribute('aria-selected', String(which === k));
+      b.tabIndex = which === k ? 0 : -1;
       b.disabled = !count; // nothing to show
     }
   }
