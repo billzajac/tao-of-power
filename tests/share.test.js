@@ -3,22 +3,22 @@ import assert from 'node:assert/strict';
 import { shareTarget, installMode } from '../app/js/share.js';
 
 test('shareTarget: home shares the bare site URL', () => {
-  const t = shareTarget('https://tao.tensor.group/#/');
+  const t = shareTarget('https://tao.windupworkshop.com/#/');
   assert.equal(t.url, 'https://tao.windupworkshop.com/');
   assert.equal(t.path, '/');
   assert.match(t.title, /Tao of Power/);
 });
 
 test('shareTarget: a passage link drops the private draw id', () => {
-  const t = shareTarget('https://tao.tensor.group/#/p/59?d=abc-123');
+  const t = shareTarget('https://tao.windupworkshop.com/#/p/59?d=abc-123');
   assert.equal(t.url, 'https://tao.windupworkshop.com/#/p/59');
   assert.equal(t.title, 'Tao Te Ching, passage 59');
   assert.equal(t.path, '/p/59');
 });
 
 test('shareTarget: other pages keep their route', () => {
-  assert.equal(shareTarget('https://tao.tensor.group/#/about?s=ox').url, 'https://tao.windupworkshop.com/#/about?s=ox');
-  assert.equal(shareTarget('https://tao.tensor.group/#/browse').path, '/browse');
+  assert.equal(shareTarget('https://tao.windupworkshop.com/#/about?s=ox').url, 'https://tao.windupworkshop.com/#/about?s=ox');
+  assert.equal(shareTarget('https://tao.windupworkshop.com/#/browse').path, '/browse');
 });
 
 test('installMode picks the right help', () => {

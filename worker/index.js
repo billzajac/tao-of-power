@@ -55,9 +55,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/') && url.origin !== env.ORIGIN) {
-      if (url.origin !== env.LEGACY_ORIGIN) return new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
-      // Existing readers use the passkeys and journal attached to the original host.
-      env = { ...env, ORIGIN: url.origin, RP_ID: url.hostname };
+      return new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/e') {
       if (request.method !== 'POST') return new Response(null, { status: 405 });

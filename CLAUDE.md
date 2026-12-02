@@ -3,7 +3,7 @@
 Tao Te Ching · Tao of Power: an interactive tool for exploring the Tao Te Ching
 (Daodejing). A reader draws one of 81 passages with a virtual 64-stick method,
 reads a new English rendering with tap-to-open notes on the Chinese, answers
-questions, and writes a journal. Live at https://tao.tensor.group (Cloudflare).
+questions, and writes a journal. Live at https://tao.windupworkshop.com (Cloudflare).
 The main user reads on a phone, in the Brave browser. Test at phone width.
 
 ## Commands

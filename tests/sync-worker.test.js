@@ -6,7 +6,7 @@ import { chunked } from './helpers/stream.js';
 import { openLimits } from './helpers/limits.js';
 import { emptyJournal, addEntry, recordDraw, deleteDraw } from '../app/js/journal.js';
 
-const ORIGIN = 'https://tao.tensor.group';
+const ORIGIN = 'https://tao.windupworkshop.com';
 const SCHEMA = new URL('../worker/sync-schema.sql', import.meta.url).pathname;
 const T0 = Date.parse('2026-11-25T12:00:00Z');
 const DAY = 86400000;
@@ -34,7 +34,7 @@ function stubLib() {
 }
 
 function setup({ origin: site = ORIGIN, ...over } = {}) {
-  const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.tensor.group', ORIGIN, ...openLimits(), ...over };
+  const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.windupworkshop.com', ORIGIN, ...openLimits(), ...over };
   const lib = stubLib();
   let now = T0;
   const call = async (method, path, body, { cookie, origin = site, headers = {} } = {}) => {
@@ -80,13 +80,13 @@ test('register: options use env RP and require UV + resident key; cookie is hard
   const { res, token } = await signUp();
   assert.equal(res.status, 200);
   const o = lib.calls.regOpts[0];
-  assert.equal(o.rpID, 'tao.tensor.group');
+  assert.equal(o.rpID, 'tao.windupworkshop.com');
   assert.equal(o.authenticatorSelection.userVerification, 'required');
   assert.equal(o.authenticatorSelection.residentKey, 'required');
   assert.equal(o.userName, 'Tao journal · 25 Nov 2026');
   const v = lib.calls.regVerify[0];
   assert.equal(v.expectedOrigin, ORIGIN);
-  assert.equal(v.expectedRPID, 'tao.tensor.group');
+  assert.equal(v.expectedRPID, 'tao.windupworkshop.com');
   assert.equal(v.requireUserVerification, true);
   const cookie = res.headers.get('set-cookie');
   for (const part of ['__Host-tao_s=', 'Path=/', `Max-Age=${400 * 86400}`, 'HttpOnly', 'Secure', 'SameSite=Strict']) assert.ok(cookie.includes(part), part);
@@ -461,7 +461,7 @@ test('delete: a non-empty body that is not JSON is 400; over the cap is 413; an 
 
 test('non-GET routes answer 503 when RP_ID or ORIGIN is missing', async () => {
   for (const missing of ['RP_ID', 'ORIGIN']) {
-    const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.tensor.group', ORIGIN, ...openLimits() };
+    const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.windupworkshop.com', ORIGIN, ...openLimits() };
     delete env[missing];
     const req = new Request(`${ORIGIN}/api/auth/login/options`, { method: 'POST', headers: { origin: ORIGIN }, body: '{}' });
     const res = await handleApi(req, env, { lib: stubLib() });

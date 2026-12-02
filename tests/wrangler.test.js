@@ -29,19 +29,19 @@ function readJsonc(url) {
 const cfg = () => readJsonc(new URL('../wrangler.jsonc', import.meta.url));
 
 const current = 'https://tao.windupworkshop.com';
-const legacy = 'https://tao.tensor.group';
+const other = 'https://other.example';
 const local = 'http://localhost:8787';
 const schema = new URL('../worker/sync-schema.sql', import.meta.url).pathname;
 
-test('the Worker serves both Tao domains with previews disabled', () => {
+test('the Worker serves only the Windup Workshop domain with previews disabled', () => {
   const c = cfg();
   assert.equal(c.workers_dev, false);
   assert.equal(c.preview_urls, false);
-  assert.deepEqual(c.routes, [current, legacy].map(origin => ({ pattern: new URL(origin).hostname, custom_domain: true })));
+  assert.deepEqual(c.routes, [{ pattern: new URL(current).hostname, custom_domain: true }]);
 });
 
 test('passkey options use the RP ID of each configured origin, including local development', async () => {
-  for (const origin of [current, legacy, local]) {
+  for (const origin of [current, local]) {
     const vars = origin === local ? { ORIGIN: local, RP_ID: 'localhost' } : cfg().vars;
     const env = { ...vars, ...openLimits(), tao_sync: fakeD1(schema) };
     const req = new Request(origin + '/api/auth/login/options', { method: 'POST', headers: { origin } });
@@ -53,7 +53,7 @@ test('passkey options use the RP ID of each configured origin, including local d
 
 test('Tao API requests stay on the configured origin that received the request', async () => {
   const env = { ...cfg().vars, ...openLimits(), tao_sync: fakeD1(schema) };
-  for (const [target, origin] of [[current, legacy], [legacy, current], ['https://other.example', current]]) {
+  for (const [target, origin] of [[current, other], [other, current], [other, other]]) {
     const req = new Request(target + '/api/auth/login/options', { method: 'POST', headers: { origin } });
     assert.equal((await worker.fetch(req, env)).status, 403);
   }

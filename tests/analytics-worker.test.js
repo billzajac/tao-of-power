@@ -5,7 +5,7 @@ import worker from '../worker/index.js';
 import { fakeD1 } from './helpers/fake-d1.js';
 import { chunked } from './helpers/stream.js';
 
-const ORIGIN = 'https://tao.tensor.group';
+const ORIGIN = 'https://tao.windupworkshop.com';
 const URL_E = `${ORIGIN}/api/e`;
 const SCHEMA = new URL('../worker/schema.sql', import.meta.url).pathname;
 

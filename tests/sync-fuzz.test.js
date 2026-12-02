@@ -10,7 +10,7 @@ import { fakeD1 } from './helpers/fake-d1.js';
 import { openLimits } from './helpers/limits.js';
 import { emptyJournal, addEntry, updateEntry, deleteEntry, recordDraw, deleteDraw, merge, syncCore } from '../app/js/journal.js';
 
-const ORIGIN = 'https://tao.tensor.group';
+const ORIGIN = 'https://tao.windupworkshop.com';
 const SCHEMA = new URL('../worker/sync-schema.sql', import.meta.url).pathname;
 
 function rng(seed) {
@@ -26,7 +26,7 @@ const lib = {
 };
 
 async function world(seed) {
-  const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.tensor.group', ORIGIN, ...openLimits() };
+  const env = { tao_sync: fakeD1(SCHEMA), RP_ID: 'tao.windupworkshop.com', ORIGIN, ...openLimits() };
   let clock = Date.parse('2026-11-25T00:00:00Z');
   const tick = () => new Date(clock += 1000).toISOString();
   const call = (path, init = {}, cookie) => handleApi(new Request(`${ORIGIN}${path}`, {

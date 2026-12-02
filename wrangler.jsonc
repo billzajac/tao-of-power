@@ -15,8 +15,7 @@
   ],
   // Passkeys are bound to this RP ID and origin. `.dev.vars` overrides them for `npm run dev` on localhost.
   "vars": {
-    "RP_ID": "tao.windupworkshop.com", "ORIGIN": "https://tao.windupworkshop.com",
-    "LEGACY_ORIGIN": "https://tao.tensor.group"
+    "RP_ID": "tao.windupworkshop.com", "ORIGIN": "https://tao.windupworkshop.com"
   },
   // Per-IP request limits for sync and analytics (the IP is used for counting only, never stored). Namespace
   // ids are per Cloudflare account: no other Worker on the account may use 4111–4114. Taken blocks:
@@ -29,10 +28,9 @@
     { "name": "EVENTS_LIMIT", "namespace_id": "4114", "simple": { "limit": 60, "period": 60 } }
   ],
   "routes": [
-    { "pattern": "tao.windupworkshop.com", "custom_domain": true },
-    { "pattern": "tao.tensor.group", "custom_domain": true }
+    { "pattern": "tao.windupworkshop.com", "custom_domain": true }
   ],
-  // Only these domains: passkeys fail on a *.workers.dev or preview origin, and such a copy of the site
+  // Only the production domain: passkeys fail on a *.workers.dev or preview origin, and such a copy of the site
   // would keep a separate journal in the browser.
   "workers_dev": false,
   "preview_urls": false
