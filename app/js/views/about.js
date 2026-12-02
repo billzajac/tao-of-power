@@ -101,11 +101,11 @@ const out = (href, text) => h('a', { href, text, rel: 'noopener noreferrer' });
 /** This app is one book in the Library; the Atlas sets it beside the Yi Jing. */
 function libraryLinks() {
   return h('div', { class: 'history' },
-    h('h2', { id: 's-library', text: 'Part of the Tensor Group Library' }),
-    h('p', {}, 'This app is one book in ', out('https://library.tensor.group/', 'the Tensor Group Library'),
+    h('h2', { id: 's-library', text: 'Part of the Library' }),
+    h('p', {}, 'This app is one book in ', out('https://library.windupworkshop.com/', 'the Library'),
       ': old texts, read slowly. Each book has its own website, built the same way. You read the original text beside a new English translation. Tap an underlined phrase for a note on the Chinese. Nothing to install, and no account is needed.'),
-    h('p', {}, 'The ', out('https://yijing.tensor.group/', 'Yi Jing'), ', the Book of Changes, is open beside this one. Meditations by Marcus Aurelius comes next. ',
-      out('https://library.tensor.group/atlas/?text=tao', 'The Atlas'), ' shows how and why the books were written as they are. It has a map, the powers of each age, the characters from oracle bone to brush, the readers, works paired with the passages, and the art.'));
+    h('p', {}, 'The ', out('https://yijing.windupworkshop.com/', 'Yi Jing'), ', the Book of Changes, is open beside this one. Meditations by Marcus Aurelius comes next. ',
+      out('https://library.windupworkshop.com/atlas/?text=tao', 'The Atlas'), ' shows how and why the books were written as they are. It has a map, the powers of each age, the characters from oracle bone to brush, the readers, works paired with the passages, and the art.'));
 }
 const NAME = [['道', 'dào', 'way'], ['德', 'dé', 'power, virtue'], ['經', 'jīng', 'warp; classic']];
 /** Move "More" buttons out of each paragraph into a row of their own below it. */
@@ -163,10 +163,10 @@ function history(map) {
     para('In 1993, at Guodian in Hubei, a tomb from about 300 BCE gave up bundles of bamboo strips. They hold about two-fifths of the text, in a different order, alongside other writings. The Guodian strips show that much of the material existed by the late 4th century BCE, but perhaps not yet as one fixed book. A third early copy, on bamboo, was given to Peking University in 2009. It came through the antiquities market, so no one knows which tomb it came from. If it is genuine, it dates to the Han dynasty; some scholars doubt it.'),
     figure('bamboo-slips', 'Bamboo slips from a Chu tomb of the same age as Guodian. Texts were written in a column down each strip, and the strips were tied into a roll.'),
     para('This site uses the Chinese text that was handed down with Wang Bi’s 3rd-century commentary. In places it differs from the lines he himself discusses. Where the early manuscripts differ in a way that matters, a “Variant reading” note says so.'),
-    h('p', {}, 'The ', out('https://library.tensor.group/atlas/#made', 'Atlas'), ' sets these layers beside the layers of the Yi Jing, whose silk copy lay in the same tomb at Mawangdui.'),
+    h('p', {}, 'The ', out('https://library.windupworkshop.com/atlas/#made', 'Atlas'), ' sets these layers beside the layers of the Yi Jing, whose silk copy lay in the same tomb at Mawangdui.'),
 
     timeline(),
-    h('p', {}, 'The ', out('https://library.tensor.group/atlas/#when', 'Atlas'), ' shows this timeline beside the Yi Jing’s, age by age, with what happened elsewhere in the world.'),
+    h('p', {}, 'The ', out('https://library.windupworkshop.com/atlas/#when', 'Atlas'), ' shows this timeline beside the Yi Jing’s, age by age, with what happened elsewhere in the world.'),
     para('Why has it lasted? It is short. It is open enough that each age can find itself in it. And it says something that each age seems to need: that softness can outlast force, that less can be more, and that every extreme turns back toward its opposite.'),
   ));
 }

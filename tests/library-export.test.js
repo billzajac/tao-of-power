@@ -18,7 +18,7 @@ const title = (n) => read(`app/data/passages/${String(n).padStart(2, '0')}.json`
 test('library.json and excerpts.json describe the same build as index.json', () => {
   assert.equal(lib.v, 1);
   assert.equal(exc.v, 1);
-  assert.deepEqual(lib.book, { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.tensor.group' });
+  assert.deepEqual(lib.book, { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.windupworkshop.com' });
   assert.equal(lib.vecsHash, index.vecsHash);
   assert.equal(exc.vecsHash, index.vecsHash);
   assert.equal(lib.docs.length, index.count);

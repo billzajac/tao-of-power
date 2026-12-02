@@ -11,6 +11,7 @@ const SITE = 'Tao Te Ching · Tao of Power';
 /** What to share for a page. A passage link drops the private draw id (?d=…). */
 export function shareTarget(href) {
   const u = new URL(href);
+  if (u.origin === 'https://tao.tensor.group') u.hostname = 'tao.windupworkshop.com';
   const hash = u.hash || '#/';
   const m = hash.match(/^#\/p\/(\d{1,2})/);
   u.hash = m ? `#/p/${m[1]}` : hash;

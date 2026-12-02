@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import worker from '../worker/index.js';
+import { fakeD1 } from './helpers/fake-d1.js';
+import { openLimits } from './helpers/limits.js';
 
 /** JSONC as Wrangler reads it: line and block comments, trailing commas; a string may hold "//". */
 function readJsonc(url) {
@@ -25,14 +28,35 @@ function readJsonc(url) {
 
 const cfg = () => readJsonc(new URL('../wrangler.jsonc', import.meta.url));
 
-test('the Worker answers only on tao.tensor.group: no workers.dev or preview URLs', () => {
-  // Passkeys are bound to RP_ID; on a *.workers.dev or preview origin they fail, and that copy of the
-  // site would keep a separate journal in the browser.
+const current = 'https://tao.windupworkshop.com';
+const legacy = 'https://tao.tensor.group';
+const local = 'http://localhost:8787';
+const schema = new URL('../worker/sync-schema.sql', import.meta.url).pathname;
+
+test('the Worker serves both Tao domains with previews disabled', () => {
   const c = cfg();
   assert.equal(c.workers_dev, false);
   assert.equal(c.preview_urls, false);
-  assert.deepEqual(c.routes, [{ pattern: 'tao.tensor.group', custom_domain: true }]);
-  assert.equal(c.vars.RP_ID, 'tao.tensor.group');
+  assert.deepEqual(c.routes, [current, legacy].map(origin => ({ pattern: new URL(origin).hostname, custom_domain: true })));
+});
+
+test('passkey options use the RP ID of each configured origin, including local development', async () => {
+  for (const origin of [current, legacy, local]) {
+    const vars = origin === local ? { ORIGIN: local, RP_ID: 'localhost' } : cfg().vars;
+    const env = { ...vars, ...openLimits(), tao_sync: fakeD1(schema) };
+    const req = new Request(origin + '/api/auth/login/options', { method: 'POST', headers: { origin } });
+    const res = await worker.fetch(req, env);
+    assert.equal(res.status, 200, origin);
+    assert.equal((await res.json()).options.rpId, new URL(origin).hostname);
+  }
+});
+
+test('Tao API requests stay on the configured origin that received the request', async () => {
+  const env = { ...cfg().vars, ...openLimits(), tao_sync: fakeD1(schema) };
+  for (const [target, origin] of [[current, legacy], [legacy, current], ['https://other.example', current]]) {
+    const req = new Request(target + '/api/auth/login/options', { method: 'POST', headers: { origin } });
+    assert.equal((await worker.fetch(req, env)).status, 403);
+  }
 });
 
 test('every rate limit the Worker reads is bound, ids 4111-4114, none shared', () => {

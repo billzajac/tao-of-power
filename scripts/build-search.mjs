@@ -62,14 +62,14 @@ export function buildDocs(root = defaultRoot) {
   return { docs, titles };
 }
 
-// Library search (library.tensor.group): same doc order as index.json.
+// Library search (library.windupworkshop.com): same doc order as index.json.
 // A note, story, artwork, echo, or Wing note opens its own sheet over its passage (passage-query.js).
 const ITEM_ID = { note: (k) => k[1], story: (k) => k, art: (k) => k, echo: (k) => k[1], wing: (k) => k[1] };
 const passageHref = (d) => {
   const n = d.type === 'echo' || d.type === 'wing' ? d.key[0] : d.passages[0];
   return ITEM_ID[d.type] ? `#/p/${n}?${passageItemQuery({ kind: d.type, id: String(ITEM_ID[d.type](d.key)) })}` : `#/p/${n}`;
 };
-const BOOK = { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.tensor.group' };
+const BOOK = { id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.windupworkshop.com' };
 
 // The doc count that index.json was written with, read back from the file.
 export const indexCount = (out) => JSON.parse(readFileSync(new URL('index.json', out), 'utf8')).count;
