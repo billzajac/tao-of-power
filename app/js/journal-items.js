@@ -13,6 +13,13 @@ export const KINDS = [
  * @param {{ entries: object[] }} journal
  * @param {{ passages?: Record<number, { title?: string }> }} [idx]  index.json, for passage titles
  */
+/** A short hash of a string (FNV-1a, 32 bits). */
+function hash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
 export function toItems(journal, idx = null) {
   return journal.entries.map((e) => {
     const tags = [];
@@ -23,7 +30,9 @@ export function toItems(journal, idx = null) {
     return {
       id: e.id,
       time: e.createdAt,
-      rev: e.updatedAt,
+      // The time alone is not enough: two edits with the same time merge by their text (journal.js), so the
+      // revision also carries a hash of what the row shows.
+      rev: `${e.updatedAt}|${hash(JSON.stringify([e.text, e.q, e.at, e.passage, e.drawId]))}`,
       units: [e.passage],
       tags,
       text: [e.text, e.q?.claim, e.at?.snip, title].filter(Boolean).join('\n'),

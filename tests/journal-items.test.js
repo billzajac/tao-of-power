@@ -12,9 +12,10 @@ const idx = { passages: { 19: { title: 'Undyed Silk, Uncarved Wood' }, 42: { tit
 
 test('toItems: ids, times, units, and the kinds an entry has', () => {
   const [a, b] = toItems(journal, idx);
-  assert.deepEqual([a.id, a.time, a.rev, a.units, a.tags], ['a', t0, t0, [19], []]);
+  assert.deepEqual([a.id, a.time, a.units, a.tags], ['a', t0, [19], []]);
+  assert.ok(a.rev.startsWith(`${t0}|`));
   assert.deepEqual(b.tags, ['margin', 'question', 'draw']);
-  assert.equal(b.rev, '2026-12-06T11:00:00.000Z');
+  assert.ok(b.rev.startsWith('2026-12-06T11:00:00.000Z|'));
   assert.equal(b.src, journal.entries[1]);
   assert.deepEqual(KINDS.map((k) => k.id), ['margin', 'question', 'draw']);
 });
@@ -32,4 +33,12 @@ test('passageUnits: 81 units, labelled with titles when the index has them', () 
   assert.equal(u.length, 81);
   assert.deepEqual(u[18], { id: 19, short: '19', label: '19 · Undyed Silk, Uncarved Wood' });
   assert.equal(u[0].label, 'Passage 1');
+});
+
+test('toItems: the revision changes with the text even when the time is the same (a same-time merge)', () => {
+  const one = toItems({ entries: [{ id: 'a', createdAt: t0, updatedAt: t0, passage: 1, text: 'first' }] })[0];
+  const two = toItems({ entries: [{ id: 'a', createdAt: t0, updatedAt: t0, passage: 1, text: 'second' }] })[0];
+  const same = toItems({ entries: [{ id: 'a', createdAt: t0, updatedAt: t0, passage: 1, text: 'first' }] })[0];
+  assert.notEqual(one.rev, two.rev);
+  assert.equal(one.rev, same.rev);
 });

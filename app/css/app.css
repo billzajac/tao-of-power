@@ -860,7 +860,9 @@ body:has(.listen-row.active) .back-chip, body:has(#toast:not([hidden])) .back-ch
 .jb {
   --jb-ink: var(--ink); --jb-muted: var(--ink-3); --jb-line: var(--rule); --jb-bg: var(--paper); --jb-surface: var(--paper-2);
   --jb-accent: var(--seal); --jb-accent-ink: var(--seal-ink); --jb-wash: var(--wash); --jb-radius: 12px; --jb-tap: var(--tap);
-  --jb-font: var(--serif); --jb-ui-font: var(--serif); --jb-top: 3.85rem; /* under the site bar (61 px) */
+  --jb-font: var(--serif); --jb-ui-font: var(--serif); --jb-top: calc(1rem + var(--tap) + 1px); /* under the site bar: its padding, a tap-high row, its rule */
 }
+/* Focus moved by Tab lands below both sticky bars. */
+html:has(.jb) { scroll-padding-top: calc(1rem + var(--tap) + 1px + 4.5rem); }
 .jb .entries { margin: 0; }
 .jb .jb-list > .entry:first-child { border-top: 0; }

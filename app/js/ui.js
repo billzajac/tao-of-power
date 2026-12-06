@@ -107,7 +107,9 @@ export function keepAboveKeyboard(el) {
   const gap = 12;
   const fitPage = () => {
     const r = el.getBoundingClientRect();
-    const top = Math.max(vv.offsetTop, document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0) + gap;
+    // Below the site bar, and below the journal's search bar where it sticks under it.
+    const under = (sel) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
+    const top = Math.max(vv.offsetTop, under('.bar'), under('.jb-bar')) + gap;
     const bottom = vv.offsetTop + vv.height - gap;
     if (r.height > bottom - top) return; // taller than the free space: the browser owns the caret
     const d = r.bottom > bottom ? r.bottom - bottom : r.top < top ? r.top - top : 0;
