@@ -1,0 +1,167 @@
+/* The journal browser (js/core/journal-browser.js). Every color, font, and size comes from a --jb-* property
+   with a fallback; each app maps them to its own tokens, so its light and dark themes carry over. */
+.jb {
+  --_ink: var(--jb-ink, currentColor);
+  --_muted: var(--jb-muted, color-mix(in srgb, currentColor 62%, transparent));
+  --_line: var(--jb-line, color-mix(in srgb, currentColor 18%, transparent));
+  --_bg: var(--jb-bg, Canvas);
+  --_surface: var(--jb-surface, color-mix(in srgb, currentColor 5%, transparent));
+  --_accent: var(--jb-accent, LinkText);
+  --_accent-ink: var(--jb-accent-ink, Canvas);
+  --_wash: var(--jb-wash, color-mix(in srgb, var(--_accent) 10%, transparent));
+  --_radius: var(--jb-radius, 14px);
+  --_tap: var(--jb-tap, 44px);
+  --_font: var(--jb-font, inherit);
+  --_ui: var(--jb-ui-font, var(--_font));
+  font-family: var(--_font);
+  color: var(--_ink);
+  margin: 1.2rem 0 0;
+}
+.jb [hidden] { display: none !important; }
+.jb-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The bar: a rounded search field and the Filters button. Only the bar stays in view while the list scrolls. */
+.jb-bar {
+  position: sticky; top: var(--jb-top, 0); z-index: 5;
+  display: flex; gap: .5rem; align-items: center;
+  padding: .55rem 0; margin: 0 0 .2rem;
+  background: var(--_bg);
+  box-shadow: 0 1px 0 var(--_line);
+}
+.jb-search {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: .45rem;
+  min-height: var(--_tap); padding: 0 .35rem 0 .9rem;
+  background: var(--_surface); border: 1px solid var(--_line); border-radius: 999px;
+  color: var(--_muted);
+  transition: border-color .15s, box-shadow .15s;
+}
+.jb-search:focus-within { border-color: var(--_accent); box-shadow: 0 0 0 3px var(--_wash); color: var(--_ink); }
+.jb-input {
+  flex: 1; min-width: 0; height: calc(var(--_tap) - 2px);
+  border: 0; outline: 0; background: transparent; color: var(--_ink);
+  font: 16px/1.2 var(--_ui); /* 16 px: iOS does not zoom the page on focus */
+  -webkit-appearance: none; appearance: none;
+}
+.jb-input::placeholder { color: var(--_muted); opacity: 1; }
+.jb-input::-webkit-search-cancel-button { display: none; }
+.jb-clear {
+  display: grid; place-items: center; width: 36px; height: 36px; flex: none;
+  border: 0; border-radius: 50%; background: transparent; color: var(--_muted); cursor: pointer;
+}
+.jb-clear:hover { color: var(--_ink); background: var(--_wash); }
+.jb-filters {
+  display: inline-flex; align-items: center; gap: .4rem; flex: none;
+  min-height: var(--_tap); padding: 0 .95rem;
+  border: 1px solid var(--_line); border-radius: 999px; background: var(--_surface);
+  color: var(--_ink); font: 500 .95rem/1 var(--_ui); cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.jb-filters:hover { border-color: var(--_accent); }
+.jb-filters.jb-open { background: var(--_wash); border-color: var(--_accent); }
+.jb-badge {
+  min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; border-radius: 999px;
+  display: inline-grid; place-items: center;
+  background: var(--_accent); color: var(--_accent-ink); font: 600 .75rem/1 var(--_ui);
+}
+@media (max-width: 380px) { .jb-filters > span:not(.jb-badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+
+/* The panel: sort, units, dates, kinds. */
+.jb-panel {
+  margin: .5rem 0 .8rem; padding: .9rem .9rem 1rem;
+  border: 1px solid var(--_line); border-radius: var(--_radius); background: var(--_surface);
+  display: grid; gap: 1rem;
+  animation: jb-in .18s ease-out;
+}
+@keyframes jb-in { from { opacity: 0; transform: translateY(-4px); } }
+.jb-sec { display: grid; gap: .5rem; }
+.jb-sub { margin: 0; font: 600 .72rem/1.3 var(--_ui); letter-spacing: .14em; text-transform: uppercase; color: var(--_muted); }
+.jb-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 3px; border-radius: 999px; background: var(--_bg); border: 1px solid var(--_line); justify-self: start; }
+.jb-seg-btn {
+  min-height: 38px; padding: 0 .95rem; border: 0; border-radius: 999px; background: transparent;
+  color: var(--_muted); font: 500 .9rem/1 var(--_ui); cursor: pointer;
+}
+.jb-seg-btn[aria-pressed="true"] { background: var(--_accent); color: var(--_accent-ink); }
+.jb-chipset { display: flex; flex-wrap: wrap; gap: .4rem; }
+.jb-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  min-height: 38px; padding: 0 .8rem;
+  border: 1px solid var(--_line); border-radius: 999px; background: var(--_bg);
+  color: var(--_ink); font: 400 .9rem/1.1 var(--_ui); cursor: pointer; white-space: nowrap;
+}
+.jb-chip:hover { border-color: var(--_accent); }
+.jb-chip[aria-pressed="true"] { background: var(--_wash); border-color: var(--_accent); color: var(--_ink); font-weight: 600; }
+.jb-n { color: var(--_muted); font-size: .8em; font-variant-numeric: tabular-nums; }
+.jb-months { display: flex; gap: .4rem; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.jb-month { flex: none; }
+
+/* The unit picker: a grid of numbers, tinted by how much each holds. */
+.jb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.jb-unit {
+  position: relative; aspect-ratio: 1; min-height: 38px; padding: 0;
+  border: 1px solid var(--_line); border-radius: 9px; background: var(--_bg);
+  color: var(--_ink); font: 500 .88rem/1 var(--_ui); font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: transform .1s, background .15s;
+}
+.jb-unit-groups { display: grid; gap: .7rem; }
+.jb-unit-groups .jb-unit { aspect-ratio: auto; padding: 0 .7rem; border-radius: 999px; }
+.jb-unit[data-heat="1"] { background: color-mix(in srgb, var(--_accent) 12%, var(--_bg)); }
+.jb-unit[data-heat="2"] { background: color-mix(in srgb, var(--_accent) 24%, var(--_bg)); }
+.jb-unit[data-heat="3"] { background: color-mix(in srgb, var(--_accent) 38%, var(--_bg)); }
+.jb-unit[data-heat="4"] { background: color-mix(in srgb, var(--_accent) 55%, var(--_bg)); color: var(--_accent-ink); }
+.jb-unit:disabled { color: var(--_muted); opacity: .45; cursor: default; border-style: dashed; }
+.jb-unit:not(:disabled):active { transform: scale(.94); }
+.jb-unit[aria-pressed="true"] { background: var(--_accent); color: var(--_accent-ink); border-color: var(--_accent); box-shadow: 0 0 0 2px var(--_bg), 0 0 0 4px var(--_accent); }
+.jb-done {
+  justify-self: stretch; min-height: var(--_tap); border: 0; border-radius: 999px;
+  background: var(--_accent); color: var(--_accent-ink); font: 600 1rem/1 var(--_ui); cursor: pointer;
+}
+
+/* What is on, news, and the count. */
+.jb-active { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0; }
+.jb-on { background: var(--_wash); border-color: color-mix(in srgb, var(--_accent) 45%, var(--_line)); }
+.jb-on .jb-icon { width: .9em; height: .9em; color: var(--_muted); }
+.jb-link {
+  min-height: 38px; padding: 0 .3rem; border: 0; background: none; cursor: pointer;
+  color: var(--_accent); font: 500 .9rem/1 var(--_ui); text-decoration: underline; text-underline-offset: 3px;
+}
+.jb-new {
+  margin: .5rem 0; padding: .55rem .85rem; border-radius: var(--_radius);
+  background: var(--_wash); border-left: 3px solid var(--_accent); font: .95rem/1.4 var(--_ui);
+}
+.jb-count { margin: .3rem 0 0; color: var(--_muted); font: .9rem/1.3 var(--_ui); }
+
+/* The results: month (or unit) headings over the app's own rows. */
+.jb-results, .jb-meaning { display: grid; gap: .2rem; }
+.jb-group {
+  margin: 1.3rem 0 .3rem; padding-bottom: .35rem; border-bottom: 1px solid var(--_line);
+  font: 600 .75rem/1.3 var(--_ui); letter-spacing: .14em; text-transform: uppercase; color: var(--_muted);
+}
+.jb-list { list-style: none; margin: 0; padding: 0; }
+.jb-meaning { margin-top: .6rem; }
+.jb-meaning .jb-group { color: var(--_accent); }
+.jb-kept { outline: 2px dashed color-mix(in srgb, var(--_accent) 60%, transparent); outline-offset: 4px; border-radius: 6px; }
+.jb-ask {
+  display: block; margin: 1rem auto 0; min-height: var(--_tap); padding: 0 1.1rem;
+  border: 1px dashed var(--_accent); border-radius: 999px; background: transparent;
+  color: var(--_accent); font: 500 .92rem/1 var(--_ui); cursor: pointer;
+}
+.jb-status { margin: .9rem 0 0; text-align: center; color: var(--_muted); font: .9rem/1.4 var(--_ui); }
+.jb-none { margin: 1.2rem 0; padding: 1.1rem; text-align: center; border: 1px dashed var(--_line); border-radius: var(--_radius); color: var(--_muted); }
+.jb-none p { margin: 0 0 .6rem; }
+.jb-more {
+  display: block; width: 100%; margin: 1rem 0 0; min-height: var(--_tap);
+  border: 1px solid var(--_line); border-radius: 999px; background: var(--_surface);
+  color: var(--_ink); font: 500 .95rem/1 var(--_ui); cursor: pointer;
+}
+.jb-more:hover { border-color: var(--_accent); }
+
+/* Matched words in the rows. */
+::highlight(jb-hit) { background-color: color-mix(in srgb, var(--jb-accent, LinkText) 28%, transparent); color: inherit; }
+
+.jb button:focus-visible, .jb-input:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+.jb-input:focus-visible { outline: 0; }
+@media (prefers-reduced-motion: reduce) { .jb *, .jb { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .jb-unit[aria-pressed="true"], .jb-seg-btn[aria-pressed="true"], .jb-chip[aria-pressed="true"] { outline: 2px solid Highlight; }
+  ::highlight(jb-hit) { background-color: Highlight; color: HighlightText; }
+}

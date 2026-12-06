@@ -1,7 +1,7 @@
 // Tao's loader of the search index files: index.json and vecs.bin from data/search/. The ranking and the
 // check of the two files are in search-core.js (loadIndex); this file fetches them. makeDeepLoader() fetches
 // chapter search (deep.js) after the reader asks for it.
-import { loadIndex, tokenize } from './search-core.js';
+import { loadIndex, tokenize, MODEL, loadModel } from './search-core.js';
 import { loadChunks, makeEncoder, loadDeep, fnv } from './deep.js';
 
 /**
@@ -91,4 +91,22 @@ export function makeDeepLoader({ loadIndex: loadIx, fetchFn = (...a) => fetch(..
     },
     deepFilesUsed: () => files,
   };
+}
+
+let modelP = null;
+/**
+ * The static model (model/<MODEL>.json and .bin), loaded once for the page's life and shared by the Search page
+ * and the Journal page's meaning search. A failed load is forgotten, so the next call tries again.
+ */
+export function loadSearchModel(fetchFn = (...a) => fetch(...a)) {
+  const get = (path, as) => fetchFn(path).then((r) => { if (!r.ok) throw new Error(`model ${r.status}`); return r[as](); });
+  modelP ||= Promise.all([get(`model/${MODEL}.json`, 'json'), get(`model/${MODEL}.bin`, 'arrayBuffer')])
+    .then(([meta, buf]) => loadModel(meta, buf)).catch((e) => { modelP = null; throw e; });
+  return modelP;
+}
+
+/** True when the model is loaded already, or the service worker holds its 4 MB file (no download needed). */
+export async function modelCached() {
+  if (modelP) return true;
+  try { return !!(await globalThis.caches?.match(new URL(`model/${MODEL}.bin`, globalThis.document?.baseURI ?? globalThis.location?.href).href)); } catch { return false; }
 }

@@ -1,54 +1,87 @@
-// All entries, edit/delete, export/import with merge.
+// All entries in the journal browser (search, filters, sort), edit/delete, export/import with merge.
 import { h, fill, fmtDate, toast, keepAboveKeyboard } from '../ui.js';
 import { state, syncer } from '../app.js';
 import { syncSection, onSyncNews } from './sync-ui.js';
 import {
   reviseEntry, deleteEntry, deleteDraw, replaceJournal, validate, merge, toExport, exportFilename, snapshot, emptyJournal, SNAPSHOT_KEY,
   keptSnapshot,
-  byNewest,
 } from '../journal.js';
 import { getIndex } from '../data.js';
 import { track } from '../track.js';
 import { jumpTo } from '../margin.js';
-import { typedText } from '../drafts.js';
+import { journalBrowser } from '../journal-browser.js';
+import { toItems, passageUnits, KINDS } from '../journal-items.js';
+import { loadSearchModel, modelCached } from '../search-load.js';
+import { embed, knowsAWord } from '../search-core.js';
 
 const DAY = 86400000;
 
-export async function journalView() {
+let open = null; // the Journal page on screen: { root, render }
+
+/**
+ * Another tab changed the journal or the account (app.js): the Journal page on screen draws itself again from
+ * state.journal, keeping the reader's search, filters, and open edits. False when it is not on screen.
+ */
+export function refreshJournal() {
+  if (!open?.root.isConnected) return false;
+  open.render();
+  return true;
+}
+
+export async function journalView({ restore = false } = {}) {
   const idx = await getIndex();
   const root = h('section', {});
-  // After a save: build the page again, but not over typed text in an open edit (the item that saved shows
-  // its new text by itself).
-  const rerender = () => { if (!typedText(root)) render(); };
+  const top = h('div', {});
+  const below = h('div', {});
+  // The browser is made once per view and sits between the two parts render() fills, so its search box keeps
+  // focus and its rows (an open edit, a confirm box) live on through every render.
+  const jb = journalBrowser({
+    app: 'journal',
+    noun: { one: 'entry', many: 'entries' },
+    units: { one: 'passage', many: 'passages', layout: 'grid', sortable: true, list: passageUnits(idx) },
+    kinds: KINDS,
+    meaning: {
+      size: 'about 4 MB',
+      cached: modelCached,
+      load: () => loadSearchModel().then((m) => ({ embed: (t) => embed(m, t), knows: (q) => knowsAWord(m, q) })),
+    },
+    busy: (li) => !!li.querySelector('textarea, .confirm'),
+    empty: () => h('div', { class: 'empty' },
+      h('p', { class: 'muted', text: 'No entries yet. Draw a passage and write what arises.' }),
+      h('a', { class: 'btn red', href: '#/', text: 'Draw a passage' })),
+    onEvent: (name, detail) => track(name === 'search' ? 'journal-search' : 'journal-filter', detail),
+    restore,
+  });
   const render = () => {
     const j = state.journal;
-    const entries = j.entries.filter((e) => !e.at).sort(byNewest);
-    const tabs = j.entries.filter((e) => e.at).sort((a, b) => a.passage - b.passage || byNewest(a, b));
     const last = j.lastExportAt ? Date.parse(j.lastExportAt) : null;
     const newer = j.entries.filter((e) => !last || Date.parse(e.updatedAt) > last).length;
-    const exportBtn = h('button', { class: 'btn', type: 'button', text: 'Export', onclick: () => doExport(rerender) });
+    const exportBtn = h('button', { class: 'btn', type: 'button', text: 'Export', onclick: () => doExport(render) });
     const local = !syncer.record(); // sync is off: the export is the only copy, so Export stays in view
-    fill(root,
+    fill(top,
       h('h1', { text: 'Journal' }),
       h('p', { class: 'muted', text: `${j.entries.length} entr${j.entries.length === 1 ? 'y' : 'ies'} · ${j.draws.length} draw${j.draws.length === 1 ? '' : 's'}` }),
       local ? backupNote(last, newer) : null,
       local ? h('div', { class: 'row' }, exportBtn) : null,
+      restoreBox(render));
+    // The rows' edits belong to the account of this moment (state.editor()); the key names it, so a change of
+    // account drops every row and the view.
+    const change = state.editor();
+    jb.update(toItems(j, idx), {
+      renderItem: (x) => entryItem(x.src, { showPassage: true, idx, onChange: render, change }),
+      key: JSON.stringify(syncer.stamp()),
+    });
+    // Below the entries: the Sync section (a setting, once it is on) and the draw history.
+    fill(below,
       syncSection(render, { more: [
         local ? null : exportBtn,
-        h('button', { class: 'btn', type: 'button', text: 'Import', onclick: () => doImport(rerender) }),
+        h('button', { class: 'btn', type: 'button', text: 'Import', onclick: () => doImport(render) }),
       ] }),
-      restoreBox(rerender),
-      // The entries come first, newest at the top: an entry just written is in view. The margin tabs, in
-      // passage order, follow them.
-      entries.length ? entryList(entries, { showPassage: true, idx, onChange: rerender })
-        : tabs.length ? null : h('div', { class: 'empty' },
-          h('p', { class: 'muted', text: 'No entries yet. Draw a passage and write what arises.' }),
-          h('a', { class: 'btn red', href: '#/', text: 'Draw a passage' })),
-      tabs.length ? h('details', { class: 'legge tab-list', open: true }, h('summary', { text: `Margin tabs (${tabs.length})` }),
-        entryList(tabs, { showPassage: true, idx, onChange: rerender })) : null,
-      draws(j, idx, rerender));
+      draws(j, idx, render));
   };
+  fill(root, top, jb.el, below);
   render();
+  open = { root, render };
   onSyncNews(root, render, { onlyWhenChanged: true }); // a status-only sync must not close open confirm boxes
   return root;
 }
@@ -92,9 +125,9 @@ function entryItem(e, { showPassage, idx, onChange, change }) {
       h('time', { datetime: cur.createdAt, text: fmtDate(cur.createdAt) }),
       cur.updatedAt !== cur.createdAt ? h('span', { text: `edited ${fmtDate(cur.updatedAt)}` }) : null,
       showPassage ? h('a', { href: `#/p/${cur.passage}`, onclick: cur.at ? () => jumpTo(cur.passage, cur.at.key) : null, text: `${cur.passage}${idx?.passages?.[cur.passage]?.title ? ` · ${idx.passages[cur.passage].title}` : ''}` }) : null),
-    cur.at?.snip && showPassage ? h('p', { class: 'entry-q entry-at', text: `Beside: ${cur.at.snip}` }) : null,
-    cur.q?.claim ? h('p', { class: 'entry-q', text: cur.q.claim }) : null,
-    h('div', { class: 'text', text: cur.text }),
+    cur.at?.snip && showPassage ? h('p', { class: 'entry-q entry-at', 'data-jb-text': '', text: `Beside: ${cur.at.snip}` }) : null,
+    cur.q?.claim ? h('p', { class: 'entry-q', 'data-jb-text': '', text: cur.q.claim }) : null,
+    h('div', { class: 'text', 'data-jb-text': '', text: cur.text }),
     h('div', { class: 'tools' },
       h('button', { class: 'btn quiet', type: 'button', text: 'Edit', onclick: edit }),
       h('button', { class: 'btn quiet', type: 'button', text: 'Delete', onclick: askDelete })));

@@ -1,0 +1,611 @@
+// The journal browser: one search box, filters (units, dates, kinds), sort, month groups, and a second group
+// "Close in meaning" ranked by the app's static-embedding model. One file, no imports: the core of every text
+// app holds it, and apps outside the core (a classic-script app) load a byte copy with import().
+// The app passes an adapter (see journalBrowser below); rows stay the app's own markup.
+// No innerHTML and no style attributes: text goes in through textContent, looks come from journal-browser.css.
+
+// ---------------------------------------------------------------------------------------------------------------
+// The pure part (tested in node): folding, terms, dates, filters, counts, sort, groups, the meaning cut.
+
+/** Lower case, accents removed: the folding of the query and of every searchable text. */
+export const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC');
+
+/** The query's terms: folded, split on spaces, each once. */
+export function terms(q) {
+  return [...new Set(fold(q).split(/\s+/u).filter(Boolean))];
+}
+
+/** True when every term is in the text (a substring, so Han characters, dates, and word parts match). */
+export function matchesTerms(text, ts) {
+  if (!ts.length) return true;
+  const f = fold(text);
+  return ts.every((t) => f.includes(t));
+}
+
+const ms = (iso) => Date.parse(iso);
+
+/** The start of the local day of d, in ms. */
+export const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** YYYY-MM of the local month an ISO time falls in. */
+export function monthKey(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** "December 2026" for a month key, in the reader's language. */
+export function monthLabel(key, locale = undefined) {
+  const [y, m] = key.split('-').map(Number);
+  try { return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' }); } catch { return key; }
+}
+
+/** The range of a date preset, in local days: { from, to } in ms, null for open. */
+export function presetRange(name, now = new Date()) {
+  const d = (back) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).getTime();
+  if (name === '7d') return { from: d(6), to: null };
+  if (name === '30d') return { from: d(29), to: null };
+  if (name === 'year') return { from: new Date(now.getFullYear(), 0, 1).getTime(), to: null };
+  return { from: null, to: null };
+}
+
+/** The months that hold items, with counts, newest first. */
+export function monthsOf(items) {
+  const c = new Map();
+  for (const x of items) { const k = monthKey(x.time); c.set(k, (c.get(k) || 0) + 1); }
+  return [...c].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([key, count]) => ({ key, count }));
+}
+
+/** The state of a fresh view: no query, no filter, newest first. */
+export const emptyState = () => ({ q: '', units: new Set(), tags: new Set(), range: { kind: 'preset', name: 'any' }, sort: 'new' });
+
+function inRange(x, range, now) {
+  if (!range || (range.kind === 'preset' && range.name === 'any')) return true;
+  if (range.kind === 'month') return monthKey(x.time) === range.key;
+  const { from, to } = presetRange(range.name, now);
+  const t = ms(x.time);
+  return (from == null || t >= from) && (to == null || t < to);
+}
+
+/**
+ * The items the state lets through: OR inside a facet (any picked unit, any picked kind), AND across facets
+ * (query, units, dates, kinds). skip: 'units' leaves the unit facet out (the counts in the unit picker).
+ */
+export function applyFilters(items, st, now = new Date(), { skip = null } = {}) {
+  const ts = terms(st.q || '');
+  return items.filter((x) => (skip === 'units' || !st.units.size || x.units.some((u) => st.units.has(u)))
+    && (!st.tags.size || x.tags.some((g) => st.tags.has(g)))
+    && inRange(x, st.range, now)
+    && matchesTerms(x.text, ts));
+}
+
+/** How many items each unit holds under every facet but the units: an item counts once per distinct unit. */
+export function unitCounts(items, st, now = new Date()) {
+  const c = new Map();
+  for (const x of applyFilters(items, st, now, { skip: 'units' })) for (const u of new Set(x.units)) c.set(u, (c.get(u) || 0) + 1);
+  return c;
+}
+
+const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Sort: 'new' (newest first), 'old', or 'unit' (unitOrder: unit id → position; then newest first). */
+export function sortItems(items, sort = 'new', unitOrder = new Map()) {
+  const pos = (x) => (x.units.length ? Math.min(...x.units.map((u) => unitOrder.get(u) ?? Infinity)) : Infinity);
+  const out = [...items];
+  if (sort === 'old') out.sort((a, b) => ms(a.time) - ms(b.time) || byId(a, b));
+  else if (sort === 'unit') out.sort((a, b) => pos(a) - pos(b) || ms(b.time) - ms(a.time) || byId(a, b));
+  else out.sort((a, b) => ms(b.time) - ms(a.time) || byId(a, b));
+  return out;
+}
+
+/** Consecutive items of one local month, in the order given. */
+export function groupByMonth(items) {
+  const out = [];
+  for (const x of items) {
+    const key = monthKey(x.time);
+    if (out.at(-1)?.key !== key) out.push({ key, label: monthLabel(key), items: [] });
+    out.at(-1).items.push(x);
+  }
+  return out;
+}
+
+/** Consecutive items of one (first) unit, in the order given. */
+export function groupByUnit(items, unitLabel) {
+  const out = [];
+  for (const x of items) {
+    const key = x.units.length ? String(x.units[0]) : '';
+    if (out.at(-1)?.key !== key) out.push({ key, label: key ? unitLabel(x.units[0]) : '', items: [] });
+    out.at(-1).items.push(x);
+  }
+  return out;
+}
+
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+/**
+ * The meaning group: items whose vector is close to the query's. A relative cut, tuned on short personal
+ * writing with the apps' static model (tests/core/journal-browser.test.js): idea queries top out near 0.15,
+ * unrelated text stays under 0.07. score ≥ min and ≥ rel × the best; at most max. Null vectors are skipped.
+ */
+export function rankMeaning(qVec, items, vecOf, { min = 0.10, rel = 0.6, max = 12 } = {}) {
+  if (!qVec) return [];
+  const scored = [];
+  for (const item of items) {
+    const v = vecOf(item);
+    if (v) scored.push({ item, score: dot(qVec, v) });
+  }
+  scored.sort((a, b) => b.score - a.score || byId(a.item, b.item));
+  const top = scored[0]?.score ?? 0;
+  return scored.filter((r) => r.score >= min && r.score >= rel * top).slice(0, max);
+}
+
+/** Items whose id was not in the last update and that the view does not show now (null prev: the first draw). */
+export function hiddenNew(prevIds, items, shownIds) {
+  if (!prevIds) return [];
+  return items.filter((x) => !prevIds.has(x.id) && !shownIds.has(x.id));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The component.
+
+const PAGE = 30;
+const KEEP_MS = 30 * 60 * 1000; // a saved view older than this starts fresh
+const memory = new Map(); // app → { st, panel, pages, at, key, seen, meaningOk }: the view a Back returns to (never storage: the query is typed text)
+let uid = 0;
+
+const SVG = 'http://www.w3.org/2000/svg';
+function icon(paths) {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('class', 'jb-icon');
+  for (const d of paths) {
+    const p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', d);
+    s.append(p);
+  }
+  return s;
+}
+const ICON = {
+  search: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'M15.5 15.5 20 20'],
+  close: ['M6 6l12 12', 'M18 6 6 18'],
+  filter: ['M4 7h10', 'M18 7h2', 'M4 17h4', 'M12 17h8', 'M16 5v4', 'M10 15v4'],
+};
+
+/** A node: attributes (on* are listeners), then children (strings become text; null and false are skipped). */
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'text') n.textContent = v;
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+}
+// Every control of the browser carries data-jb: an app's "the reader is typing" guard leaves them out.
+const ctl = (tag, attrs, ...kids) => el(tag, { 'data-jb': '', ...attrs }, ...kids);
+const pressed = (b, on) => b.setAttribute('aria-pressed', String(!!on));
+
+const copyState = (s) => ({ ...s, units: new Set(s.units), tags: new Set(s.tags), range: { ...s.range } });
+const isActive = (s) => !!(s.q.trim() || s.units.size || s.tags.size || !(s.range.kind === 'preset' && s.range.name === 'any') || s.sort !== 'new');
+const PRESETS = [['any', 'Any time'], ['7d', 'Past 7 days'], ['30d', 'Past 30 days'], ['year', 'This year']];
+
+/**
+ * The journal browser.
+ * @param {object} o
+ * @param {string} o.app  key of the remembered view
+ * @param {{one:string, many:string}} o.noun  "entry"/"entries"
+ * @param {object} [o.units]  { one, many, layout: 'grid'|'groups', sortable, list: [{ id, short, label, group }] }
+ * @param {{id:string,label:string}[]} [o.kinds]
+ * @param {object} [o.meaning]  { load: () => Promise<{ embed(text), knows(q) }>, cached: () => Promise<boolean>, size }
+ * @param {(li:Element)=>boolean} [o.busy]  the row holds typed text or a confirm box: it is never rebuilt or removed
+ * @param {()=>Node} [o.empty]  shown when the journal holds nothing
+ * @param {(s:{active:boolean, shown:number, total:number})=>void} [o.onState]
+ * @param {(name:string, detail:string)=>void} [o.onEvent]  'search' (words|meaning), 'filter' (unit|date|kind|sort)
+ * @param {boolean} [o.restore]  bring back the view this app left (Back to the journal page)
+ * @returns {{ el: HTMLElement, update(items:object[], o:{ renderItem:(item:object)=>Node, key?:string }): void, reset(): void, state(): object }}
+ */
+export function journalBrowser(o) {
+  const { app, noun, units = null, kinds = [], meaning = null, busy = () => false, empty = null, onState = () => {}, onEvent = () => {} } = o;
+  const id = `jb${++uid}`;
+  const saved = memory.get(app);
+  const fresh = !(o.restore && saved && Date.now() - saved.at < KEEP_MS);
+  let st = fresh ? emptyState() : copyState(saved.st);
+  let panelOpen = fresh ? false : saved.panel;
+  let pages = fresh ? 1 : saved.pages;
+  let key = fresh ? undefined : saved.key; // undefined: no update yet
+  let meaningOk = !!saved?.meaningOk; // the reader said yes to the download once (this visit)
+  let items = [];
+  // The ids of the last update (null: none yet, so the first update sets the baseline and reports nothing as new).
+  // A restored view starts from the ids it saw before: an entry saved on another page then shows as new.
+  let seen = fresh ? null : new Set(saved.seen || []);
+  let prevIds = null;
+  let pendingNew = new Set();
+  let renderItem = () => el('li');
+  const rows = new Map(); // id\0rev → li
+  const lastItem = new Map(); // id → item, for rows kept while busy
+  const sent = new Set(); // analytics: each search mode once per view
+  const unitOrder = new Map((units?.list || []).map((u, i) => [u.id, i]));
+  const unitById = new Map((units?.list || []).map((u) => [u.id, u]));
+  const kindById = new Map(kinds.map((k) => [k.id, k]));
+  const plural = (n) => `${n} ${n === 1 ? noun.one : noun.many}`;
+
+  const remember = () => memory.set(app, { st: copyState(st), panel: panelOpen, pages, at: Date.now(), key, seen: seen ? [...seen] : null, meaningOk });
+
+  // --- the toolbar
+  const input = ctl('input', {
+    type: 'search', id: `${id}-q`, class: 'jb-input', autocomplete: 'off', enterkeyhint: 'search', spellcheck: 'false',
+    'aria-label': `Search your ${noun.many}`, placeholder: `Search your ${noun.many}`,
+  });
+  input.value = st.q;
+  const clearQ = ctl('button', { type: 'button', class: 'jb-clear', 'aria-label': 'Clear the search', hidden: !st.q,
+    onclick: () => { input.value = ''; setQuery(''); input.focus(); } }, icon(ICON.close));
+  let typing = 0;
+  input.addEventListener('input', () => {
+    clearQ.hidden = !input.value;
+    clearTimeout(typing);
+    typing = setTimeout(() => setQuery(input.value), 150);
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; setQuery(''); } });
+  const badge = el('span', { class: 'jb-badge', hidden: true });
+  const filtersBtn = ctl('button', { type: 'button', class: 'jb-filters', 'aria-expanded': 'false', 'aria-controls': `${id}-panel`,
+    onclick: () => { panelOpen = !panelOpen; remember(); drawPanelOpen(); if (panelOpen) panel.querySelector('button:not(:disabled)')?.focus(); } },
+  icon(ICON.filter), el('span', { text: 'Filters' }), badge);
+  const bar = el('div', { class: 'jb-bar' },
+    el('div', { class: 'jb-search' }, icon(ICON.search), input, clearQ),
+    filtersBtn);
+
+  // --- the panel
+  const sortBtns = new Map();
+  const sortRow = el('div', { class: 'jb-seg', role: 'group', 'aria-label': 'Sort' },
+    [['new', 'Newest'], ['old', 'Oldest'], ...(units?.sortable ? [['unit', `By ${units.one}`]] : [])].map(([k, label]) => {
+      const b = ctl('button', { type: 'button', class: 'jb-seg-btn', text: label, onclick: () => { st.sort = k; pages = 1; onEvent('filter', 'sort'); changed(); } });
+      sortBtns.set(k, b);
+      return b;
+    }));
+  const unitBtns = new Map();
+  let unitWrap = null;
+  if (units) {
+    const mk = (u) => {
+      const b = ctl('button', { type: 'button', class: 'jb-unit', text: u.short, 'data-heat': '0', tabindex: '-1',
+        onclick: () => { st.units.has(u.id) ? st.units.delete(u.id) : st.units.add(u.id); pages = 1; onEvent('filter', 'unit'); changed(); } });
+      unitBtns.set(u.id, b);
+      return b;
+    };
+    if (units.layout === 'groups') {
+      const groups = [];
+      for (const u of units.list) {
+        if (groups.at(-1)?.name !== (u.group || '')) groups.push({ name: u.group || '', list: [] });
+        groups.at(-1).list.push(u);
+      }
+      unitWrap = el('div', { class: 'jb-unit-groups', role: 'group', 'aria-label': `Pick ${units.many}` },
+        groups.map((g) => el('div', { class: 'jb-unit-group' }, g.name ? el('p', { class: 'jb-sub', text: g.name }) : null, el('div', { class: 'jb-chipset' }, g.list.map(mk)))));
+    } else {
+      unitWrap = el('div', { class: 'jb-grid', role: 'group', 'aria-label': `Pick ${units.many}` }, units.list.map(mk));
+    }
+    unitWrap.addEventListener('keydown', (e) => roving(e, [...unitBtns.values()]));
+  }
+  const presetBtns = new Map(PRESETS.map(([k, label]) => [k, ctl('button', { type: 'button', class: 'jb-chip', text: label,
+    onclick: () => { st.range = { kind: 'preset', name: k }; pages = 1; onEvent('filter', 'date'); changed(); } })]));
+  const monthStrip = el('div', { class: 'jb-months', role: 'group', 'aria-label': 'Months' });
+  const kindBtns = new Map(kinds.map((k) => [k.id, ctl('button', { type: 'button', class: 'jb-chip', text: k.label,
+    onclick: () => { st.tags.has(k.id) ? st.tags.delete(k.id) : st.tags.add(k.id); pages = 1; onEvent('filter', 'kind'); changed(); } })]));
+  const doneBtn = ctl('button', { type: 'button', class: 'jb-done', onclick: () => { panelOpen = false; remember(); drawPanelOpen(); filtersBtn.focus(); } });
+  const section = (title, ...kids) => el('section', { class: 'jb-sec' }, el('h3', { class: 'jb-sub', text: title }), ...kids);
+  const panel = el('div', { class: 'jb-panel', id: `${id}-panel`, hidden: true },
+    section('Sort', sortRow),
+    units ? section(units.many[0].toUpperCase() + units.many.slice(1), unitWrap) : null,
+    section('When', el('div', { class: 'jb-chipset' }, [...presetBtns.values()]), monthStrip),
+    kinds.length ? section('Kind', el('div', { class: 'jb-chipset' }, [...kindBtns.values()])) : null,
+    doneBtn);
+
+  // --- above the results
+  const chips = el('div', { class: 'jb-active', hidden: true });
+  const newLine = el('p', { class: 'jb-new', role: 'status', hidden: true });
+  const count = el('p', { class: 'jb-count', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  const results = el('div', { class: 'jb-results' });
+  const meaningWrap = el('div', { class: 'jb-meaning', hidden: true });
+  const meaningHead = el('h3', { class: 'jb-group', text: 'Close in meaning' });
+  const meaningList = el('ol', { class: 'jb-list' });
+  meaningWrap.append(meaningHead, meaningList);
+  const status = el('p', { class: 'jb-status', role: 'status', hidden: true });
+  const askBtn = ctl('button', { type: 'button', class: 'jb-ask', hidden: true, text: `Also search by meaning${meaning?.size ? ` (${meaning.size}, once)` : ''}`,
+    onclick: () => { meaningOk = true; remember(); askBtn.hidden = true; startModel(); } });
+  const none = el('div', { class: 'jb-none', hidden: true });
+  const more = ctl('button', { type: 'button', class: 'jb-more', hidden: true, onclick: () => { pages++; remember(); draw(); } });
+  const emptyBox = el('div', { class: 'jb-empty', hidden: true });
+  const tools = el('div', { class: 'jb-tools' }, bar, panel, chips, newLine, count);
+  const root = el('section', { class: 'jb', 'aria-label': `Your ${noun.many}` }, tools, results, none, status, askBtn, meaningWrap, more, emptyBox);
+
+  // --- the model (meaning)
+  let model = null; // null | 'loading' | 'failed' | { embed, knows }
+  const vecs = new Map(); // meaningText → vector (null when the model knows no word of it)
+  let gen = 0;
+  function startModel() {
+    if (!meaning || model) return;
+    model = 'loading';
+    drawMeaning();
+    meaning.load().then((m) => { model = m; drawMeaning(); }, () => { model = 'failed'; drawMeaning(); });
+  }
+  async function drawMeaning(shownIds = new Set(currentWordIds)) {
+    const my = ++gen;
+    const q = st.q.trim();
+    askBtn.hidden = true;
+    status.hidden = true;
+    if (!meaning || !q) { meaningWrap.hidden = true; return; }
+    if (model === null) {
+      const cached = meaningOk || await meaning.cached().catch(() => false);
+      if (my !== gen) return;
+      if (cached) startModel(); else askBtn.hidden = false;
+      meaningWrap.hidden = true;
+      return;
+    }
+    if (model === 'loading') { status.textContent = 'Loading meaning search…'; status.hidden = false; meaningWrap.hidden = true; return; }
+    if (model === 'failed') { status.textContent = 'Meaning search could not load. Words search still works.'; status.hidden = false; meaningWrap.hidden = true; model = null; return; }
+    if (!model.knows(q)) { meaningWrap.hidden = true; return; }
+    const pool = applyFilters(items, { ...st, q: '' }).filter((x) => !shownIds.has(x.id));
+    for (let i = 0; i < pool.length; i += 50) { // embed in batches that let the reader type
+      for (const x of pool.slice(i, i + 50)) if (!vecs.has(x.meaningText)) vecs.set(x.meaningText, x.meaningText ? model.embed(x.meaningText) : null);
+      if (i + 50 < pool.length) { await new Promise((r) => setTimeout(r)); if (my !== gen) return; }
+    }
+    const qv = model.embed(q);
+    const ranked = rankMeaning(qv, pool, (x) => vecs.get(x.meaningText));
+    if (my !== gen) return;
+    meaningWrap.hidden = !ranked.length;
+    if (ranked.length && !sent.has('meaning')) { sent.add('meaning'); onEvent('search', 'meaning'); }
+    placeRows(meaningList, ranked.map((r) => r.item));
+    meaningCount = ranked.length;
+    drawCount(lastCount.shown, lastCount.total, lastCount.active);
+    highlight();
+    if (!currentWordIds.length && ranked.length) none.hidden = true;
+  }
+
+  // --- rows
+  const rowKey = (x) => `${x.id}\u0000${x.rev ?? ''}`;
+  function rowFor(x) {
+    const k = rowKey(x);
+    let li = rows.get(k);
+    if (!li) {
+      // A busy row of the same id keeps its node even when its content changed (the app's save updates it).
+      const kept = [...rows.entries()].find(([rk, n]) => rk.startsWith(`${x.id}\u0000`) && n.isConnected && busy(n));
+      if (kept) { li = kept[1]; rows.delete(kept[0]); } else {
+        let n = renderItem(x);
+        if (!(n instanceof Element) || n.tagName !== 'LI') n = el('li', {}, n);
+        li = n;
+      }
+      for (const rk of [...rows.keys()]) if (rk.startsWith(`${x.id}\u0000`)) rows.delete(rk);
+      rows.set(k, li);
+    }
+    li.dataset.jbId = x.id;
+    lastItem.set(x.id, x);
+    return li;
+  }
+  /** Put the rows of these items in ol, moving only nodes that are out of place (a focused field keeps focus). */
+  function placeRows(ol, list) {
+    const want = list.map(rowFor);
+    want.forEach((li, i) => { if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null); });
+    while (ol.children.length > want.length) ol.lastElementChild.remove();
+  }
+
+  // --- drawing
+  let currentWordIds = [];
+  const groupNodes = new Map(); // group key → { wrap, list }
+  function draw() {
+    const total = items.length;
+    root.classList.toggle('jb-is-empty', !total);
+    emptyBox.hidden = !!total;
+    tools.hidden = !total;
+    if (!total) {
+      if (empty && !emptyBox.firstChild) emptyBox.append(empty());
+      results.replaceChildren(); meaningWrap.hidden = true; more.hidden = true; none.hidden = true; askBtn.hidden = true; status.hidden = true;
+      onState({ active: false, shown: 0, total: 0 });
+      return;
+    }
+    const now = new Date();
+    const word = sortItems(applyFilters(items, st, now), st.sort, unitOrder);
+    const limit = pages * PAGE;
+    let page = word.slice(0, limit);
+    // Rows that hold typed text or a confirm box stay, in their place, even when the view leaves them out.
+    const pageIds = new Set(page.map((x) => x.id));
+    const keptBusy = [];
+    for (const li of results.querySelectorAll('li[data-jb-id]')) {
+      const xid = li.dataset.jbId;
+      if (!pageIds.has(xid) && busy(li)) { keptBusy.push(items.find((x) => x.id === xid) || lastItem.get(xid)); li.classList.add('jb-kept'); }
+      else li.classList.remove('jb-kept');
+    }
+    if (keptBusy.length) page = sortItems([...page, ...keptBusy.filter(Boolean)], st.sort, unitOrder);
+    currentWordIds = page.map((x) => x.id);
+    const groups = st.sort === 'unit' && units ? groupByUnit(page, (u) => unitById.get(u)?.label ?? String(u)) : groupByMonth(page);
+    const seen = new Set();
+    groups.forEach((g, i) => {
+      let node = groupNodes.get(g.key);
+      if (!node) {
+        node = { wrap: el('div', { class: 'jb-sect' }), head: el('h3', { class: 'jb-group' }), list: el('ol', { class: 'jb-list' }) };
+        node.wrap.append(node.head, node.list);
+        groupNodes.set(g.key, node);
+      }
+      node.head.textContent = g.label;
+      node.head.hidden = !g.label;
+      placeRows(node.list, g.items);
+      if (results.children[i] !== node.wrap) results.insertBefore(node.wrap, results.children[i] || null);
+      seen.add(g.key);
+    });
+    while (results.children.length > groups.length) results.lastElementChild.remove();
+    for (const k of [...groupNodes.keys()]) if (!seen.has(k)) groupNodes.delete(k);
+    for (const li of results.querySelectorAll('li[data-jb-id]')) if (keptBusy.some((x) => x?.id === li.dataset.jbId)) li.classList.add('jb-kept');
+
+    more.hidden = word.length <= limit;
+    more.textContent = `Show more (${word.length - limit} more)`;
+    const active = isActive(st);
+    fill(none, !word.length ? [
+      el('p', { text: st.q.trim() ? `No ${noun.many} contain “${st.q.trim()}”${st.units.size || st.tags.size || st.range.name !== 'any' ? ' with these filters' : ''}.` : `No ${noun.many} match these filters.` }),
+      active ? ctl('button', { type: 'button', class: 'jb-chip', text: 'Clear filters', onclick: () => { clearAll(); input.focus(); } }) : null,
+    ] : []);
+    none.hidden = !!word.length;
+    // New writing that this view leaves out: say so, with a way to see it.
+    const shown = new Set(currentWordIds);
+    pendingNew = new Set([...pendingNew, ...hiddenNew(prevIds, items, shown).map((x) => x.id)].filter((x) => !shown.has(x) && items.some((y) => y.id === x)));
+    prevIds = null;
+    fill(newLine, pendingNew.size ? [
+      el('span', { text: `${plural(pendingNew.size).replace(/^1 /, '1 new ').replace(/^(\d+) /, (m, n) => (n === '1' ? m : `${n} new `))} ${pendingNew.size === 1 ? 'is' : 'are'} outside this view. ` }),
+      ctl('button', { type: 'button', class: 'jb-link', text: pendingNew.size === 1 ? 'Show it' : 'Show them', onclick: showNew }),
+    ] : []);
+    newLine.hidden = !pendingNew.size;
+    drawControls(now, word.length);
+    drawCount(word.length, total, active);
+    if (st.q.trim() && !sent.has('words')) { sent.add('words'); onEvent('search', 'words'); }
+    drawMeaning(shown);
+    highlight();
+    onState({ active, shown: word.length, total });
+  }
+  let countTimer = 0;
+  let meaningCount = 0; // rows in the meaning group now
+  let lastCount = { shown: 0, total: 0, active: false };
+  function drawCount(shown, total, active) {
+    clearTimeout(countTimer);
+    lastCount = { shown, total, active };
+    const close = st.q.trim() && !meaningWrap.hidden && meaningCount ? ` · ${meaningCount} close in meaning` : '';
+    const put = () => { count.textContent = active ? `${shown} of ${plural(total)}${close}` : ''; count.hidden = !active; };
+    if (document.activeElement === input) countTimer = setTimeout(put, 400); else put();
+  }
+  function drawControls(now, shown) {
+    for (const [k, b] of sortBtns) pressed(b, st.sort === k);
+    if (units) {
+      const counts = unitCounts(items, st, now);
+      const max = Math.max(1, ...counts.values());
+      let first = null;
+      for (const [uid2, b] of unitBtns) {
+        const c = counts.get(uid2) || 0;
+        const on = st.units.has(uid2);
+        const u = unitById.get(uid2);
+        pressed(b, on);
+        b.disabled = !c && !on;
+        b.dataset.heat = String(c ? Math.min(4, Math.max(1, Math.ceil((4 * c) / max))) : 0);
+        b.setAttribute('aria-label', `${u.label}: ${c ? plural(c) : `no ${noun.many}`}`);
+        b.title = `${u.label} · ${c ? plural(c) : `no ${noun.many}`}`;
+        if (!first && !b.disabled && (on || !st.units.size)) first = b;
+      }
+      const focused = [...unitBtns.values()].find((b) => b.tabIndex === 0 && !b.disabled);
+      for (const b of unitBtns.values()) b.tabIndex = -1;
+      (focused || first || [...unitBtns.values()].find((b) => !b.disabled))?.setAttribute('tabindex', '0');
+    }
+    for (const [k, b] of presetBtns) pressed(b, st.range.kind === 'preset' && st.range.name === k);
+    const months = monthsOf(applyFilters(items, { ...st, range: { kind: 'preset', name: 'any' } }, now));
+    const mKey = months.map((m) => `${m.key}:${m.count}`).join(',') + (st.range.kind === 'month' ? `|${st.range.key}` : '');
+    if (monthStrip.dataset.k !== mKey) {
+      monthStrip.dataset.k = mKey;
+      fill(monthStrip, months.map((m) => {
+        const b = ctl('button', { type: 'button', class: 'jb-chip jb-month', onclick: () => { st.range = st.range.kind === 'month' && st.range.key === m.key ? { kind: 'preset', name: 'any' } : { kind: 'month', key: m.key }; pages = 1; onEvent('filter', 'date'); changed(); } },
+          el('span', { text: monthLabel(m.key) }), el('span', { class: 'jb-n', text: String(m.count) }));
+        pressed(b, st.range.kind === 'month' && st.range.key === m.key);
+        return b;
+      }));
+    }
+    for (const [k, b] of kindBtns) pressed(b, st.tags.has(k));
+    doneBtn.textContent = `Show ${plural(shown)}`;
+    // The chips of what is on: each removes itself.
+    const list = [];
+    const chip = (label, aria, off) => ctl('button', { type: 'button', class: 'jb-chip jb-on', 'aria-label': aria, onclick: () => { off(); pages = 1; changed(); filtersBtn.focus(); } },
+      el('span', { text: label }), icon(ICON.close));
+    for (const u of st.units) { const x = unitById.get(u); list.push(chip(x?.short ?? String(u), `Remove filter: ${x?.label ?? u}`, () => st.units.delete(u))); }
+    if (st.range.kind === 'month') list.push(chip(monthLabel(st.range.key), `Remove filter: ${monthLabel(st.range.key)}`, () => { st.range = { kind: 'preset', name: 'any' }; }));
+    else if (st.range.name !== 'any') { const label = PRESETS.find(([k]) => k === st.range.name)[1]; list.push(chip(label, `Remove filter: ${label}`, () => { st.range = { kind: 'preset', name: 'any' }; })); }
+    for (const g of st.tags) { const label = kindById.get(g)?.label ?? g; list.push(chip(label, `Remove filter: ${label}`, () => st.tags.delete(g))); }
+    if (st.sort !== 'new') { const label = st.sort === 'old' ? 'Oldest first' : `By ${units?.one ?? 'unit'}`; list.push(chip(label, `Sort newest first again (now: ${label})`, () => { st.sort = 'new'; })); }
+    const filterCount = list.length;
+    if (list.length > 1 || (list.length && st.q.trim())) list.push(ctl('button', { type: 'button', class: 'jb-link', text: 'Clear filters', onclick: () => { clearAll(); filtersBtn.focus(); } }));
+    fill(chips, list);
+    chips.hidden = !list.length;
+    badge.textContent = filterCount ? String(filterCount) : '';
+    badge.hidden = !filterCount;
+    filtersBtn.setAttribute('aria-label', filterCount ? `Filters, ${filterCount} on` : 'Filters');
+    drawPanelOpen();
+  }
+  function drawPanelOpen() {
+    panel.hidden = !panelOpen;
+    filtersBtn.setAttribute('aria-expanded', String(panelOpen));
+    filtersBtn.classList.toggle('jb-open', panelOpen);
+  }
+  function fill(n, kids) { n.replaceChildren(...kids.filter((k) => k != null && k !== false)); }
+
+  // --- highlight (CSS Custom Highlight API; nothing changes in the DOM)
+  function highlight() {
+    const H = globalThis.CSS?.highlights;
+    if (!H || typeof Highlight !== 'function') return;
+    const ts = terms(st.q).filter((t) => t.length > 0);
+    const ranges = [];
+    if (ts.length) {
+      for (const box of root.querySelectorAll('[data-jb-text]')) {
+        const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+          // The folded text and, for each folded code unit, the original offset it came from.
+          const src = t.data;
+          let f = ''; const at = [];
+          for (let i = 0; i < src.length;) {
+            const cp = src.codePointAt(i); const ch = String.fromCodePoint(cp); const w = ch.length;
+            const g = fold(ch);
+            for (let k = 0; k < g.length; k++) at.push(i);
+            f += g; i += w;
+          }
+          at.push(src.length);
+          for (const term of ts) {
+            for (let p = f.indexOf(term); p !== -1; p = f.indexOf(term, p + term.length)) {
+              const r = new Range();
+              const endAt = p + term.length;
+              const end = endAt < at.length - 1 ? at[endAt] : src.length;
+              r.setStart(t, at[p]); r.setEnd(t, Math.max(end, at[p] + 1));
+              ranges.push(r);
+            }
+          }
+        }
+      }
+    }
+    if (ranges.length) H.set('jb-hit', new Highlight(...ranges)); else H.delete('jb-hit');
+  }
+
+  // --- state changes
+  function setQuery(q) { if (q === st.q) return; st.q = q; pages = 1; changed(); }
+  function changed() { remember(); draw(); }
+  function clearAll() { const q = st.q; st = emptyState(); st.q = q; pages = 1; changed(); }
+  function showNew() {
+    const ids = [...pendingNew];
+    st = emptyState(); input.value = ''; clearQ.hidden = true; pages = 1; pendingNew = new Set();
+    changed();
+    const li = results.querySelector(`li[data-jb-id="${CSS.escape(ids[0])}"]`);
+    li?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /** Arrow keys inside the unit picker: one Tab stop, arrows move (Up/Down by a row of the grid). */
+  function roving(e, list) {
+    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const live = list.filter((b) => !b.disabled);
+    const i = live.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const cols = Math.max(1, live.filter((b) => b.offsetTop === live[0].offsetTop).length);
+    const j = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols, Home: 0, End: live.length - 1 }[e.key];
+    const next = live[Math.max(0, Math.min(live.length - 1, j))];
+    for (const b of list) b.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  }
+
+  return {
+    el: root,
+    /** New items (after a save, a sync, or a change in another tab); renderItem builds a row with the editor of now. */
+    update(next, { renderItem: r, key: k = '' } = {}) {
+      if (r) renderItem = r;
+      if (key !== undefined && k !== key) { st = emptyState(); input.value = ''; clearQ.hidden = true; pages = 1; pendingNew = new Set(); seen = null; rows.clear(); }
+      prevIds = seen;
+      key = k;
+      items = next;
+      seen = new Set(next.map((x) => x.id));
+      remember();
+      draw();
+    },
+    /** Back to a fresh view (no query, no filters, newest first). */
+    reset() { st = emptyState(); input.value = ''; clearQ.hidden = true; pages = 1; pendingNew = new Set(); changed(); },
+    state: () => ({ ...copyState(st), active: isActive(st) }),
+  };
+}

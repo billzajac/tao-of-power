@@ -35,6 +35,12 @@ the old files.
   - `js/journal.js` localStorage journal: entries, draws, tombstones, merge-safe import/export, drafts.
   - `js/margin.js` margin tabs: journal entries with `at: { key, snip }`, pinned beside page blocks marked `data-mark`. The passage page also lists them at its end (`openAt(entryId)`).
   - `js/trail.js` taps blink, drawers slide, Back and Close bring the reader to the tapped place: a byte copy of book-of-changes `app/js/core/trail.js` (its CLAUDE.md "Trail" rule; drift test in `tests/core-copy.test.js`).
+  - `js/journal-browser.js` + `css/journal-browser.css`: the Journal page's search, filters (passages, dates,
+    kinds), sort, month groups, and "Close in meaning" (the search model, after the reader's yes). Byte copies of
+    book-of-changes `core/` (drift test in `tests/core-copy.test.js`): change them there and copy. Items come from
+    `js/journal-items.js` (pure, tested). The view makes the browser once and calls `update()` on every render;
+    `refreshJournal()` redraws it for another tab's change (app.js), so the search and open edits stay. Back to
+    the Journal page (`route` passes `{ back }`) brings the search and filters back; other opens start fresh.
   - `js/draw.js` stick-draw logic (crypto random). `js/brush.js` stroke-by-stroke calligraphy.
   - `js/views/*` one module per page.
   - `data/passages/NN.json` one file per passage (rendering, notes, lenses, plates, questions).

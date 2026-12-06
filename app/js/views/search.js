@@ -1,8 +1,8 @@
 // Search by idea: static-embedding similarity plus exact-word matches, all in the browser.
 import { LABEL } from '../search-labels.js';
 import { h, s, fill } from '../ui.js';
-import { MODEL, loadModel, searchResults, keywords, knowsAWord } from '../search-core.js';
-import { makeIndexLoader, makeDeepLoader } from '../search-load.js';
+import { searchResults, keywords, knowsAWord } from '../search-core.js';
+import { makeIndexLoader, makeDeepLoader, loadSearchModel } from '../search-load.js';
 import { searchDeep, DEEP_MB, DEEP_KEY, DEEP_WORDS } from '../search-deep.js';
 import { routeDeep, deepSupported } from '../deep.js';
 import { openGlossary } from '../notes.js';
@@ -11,22 +11,12 @@ import { libraryLinks } from './library.js';
 import { track } from '../track.js';
 import { makeSearchCounter } from '../search-count.js';
 
-let modelP = null;
-
 const loadIndex = makeIndexLoader();
 const { fetchDeep, resetDeep, deepCached, deepFilesUsed } = makeDeepLoader({ loadIndex });
 /** The passage-search files this page loaded: app.js fetches them again when the worker first takes control. */
 export { deepFilesUsed };
 const deepWanted = () => { try { return localStorage.getItem(DEEP_KEY) === 'on'; } catch { return false; } };
 const wantDeep = () => { try { localStorage.setItem(DEEP_KEY, 'on'); } catch { /* private mode: this visit only */ } };
-
-function loadSearchModel() {
-  modelP ||= Promise.all([
-    fetch(`model/${MODEL}.json`).then((r) => { if (!r.ok) throw new Error(`model ${r.status}`); return r.json(); }),
-    fetch(`model/${MODEL}.bin`).then((r) => { if (!r.ok) throw new Error(`model ${r.status}`); return r.arrayBuffer(); }),
-  ]).then(([meta, buf]) => loadModel(meta, buf)).catch((e) => { modelP = null; throw e; });
-  return modelP;
-}
 
 const FILTERS = [
   ['all', 'All', null],

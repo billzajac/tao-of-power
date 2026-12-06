@@ -855,3 +855,12 @@ body:has(.listen-row.active) .back-chip, body:has(#toast:not([hidden])) .back-ch
 .share-status { padding: 0 .75rem .4rem; font-size: .9rem; color: var(--ink-2); }
 .share-status:empty { display: none; }
 .share-pop[hidden], .share-item[hidden], .share-help[hidden] { display: none; }
+
+/* The journal browser (journal-browser.css) in this app's tokens. Its search bar sticks under the site bar. */
+.jb {
+  --jb-ink: var(--ink); --jb-muted: var(--ink-3); --jb-line: var(--rule); --jb-bg: var(--paper); --jb-surface: var(--paper-2);
+  --jb-accent: var(--seal); --jb-accent-ink: var(--seal-ink); --jb-wash: var(--wash); --jb-radius: 12px; --jb-tap: var(--tap);
+  --jb-font: var(--serif); --jb-ui-font: var(--serif); --jb-top: 3.85rem; /* under the site bar (61 px) */
+}
+.jb .entries { margin: 0; }
+.jb .jb-list > .entry:first-child { border-top: 0; }

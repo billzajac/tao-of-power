@@ -8,7 +8,7 @@ import { readCapped } from './body.js';
 
 const MAX_BODY = 4000; // bytes
 
-const EVENTS = new Set(['view', 'draw', 'search', 'say', 'char', 'note', 'art', 'story', 'echo', 'culture', 'question', 'journal-save', 'journal-export', 'journal-import', 'install', 'listen', 'margin', 'zhline', 'share', 'sync-on', 'sync-signin', 'sync-off', 'sync-delete', 'draw-remove']);
+const EVENTS = new Set(['view', 'draw', 'search', 'say', 'char', 'note', 'art', 'story', 'echo', 'culture', 'question', 'journal-save', 'journal-export', 'journal-import', 'install', 'listen', 'margin', 'zhline', 'share', 'sync-on', 'sync-signin', 'sync-off', 'sync-delete', 'draw-remove', 'journal-search', 'journal-filter']);
 // The shape of every path the app's router sends ('/', '/journal', '/p/12'). Old installed clients send the raw
 // fragment, which may hold search words: anything else is stored as 'unknown'.
 const ROUTE_PATH = /^\/(?:[a-z]+(?:\/\d{1,2})?)?$/;

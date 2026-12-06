@@ -9,7 +9,7 @@ import { setDraftGate, typedText } from './drafts.js';
 import { makeState } from './store.js';
 import { drawView } from './views/draw.js';
 import { passageView } from './views/passage.js';
-import { journalView } from './views/journal.js';
+import { journalView, refreshJournal } from './views/journal.js';
 import { browseView } from './views/browse.js';
 import { aboutView } from './views/about.js';
 import { howView } from './views/how.js';
@@ -124,12 +124,13 @@ export async function duringSignIn(fn) {
     if (!--signingIn && skipped) { skipped = false; rebuildJournal(); }
   }
 }
-// Another tab changed the journal or the account: build the Journal page again, but never over typed text
-// (an open entry edit has no draft). The save or cancel that ends the edit builds it anyway.
+// Another tab changed the journal or the account: the Journal page draws itself again (refreshJournal), keeping
+// the reader's search and filters; its rows keep an open edit or confirm box. If the page is not built yet,
+// build it, but never over typed text (an open entry edit has no draft).
 function rebuildJournal() {
   if (location.hash !== '#/journal') return;
   if (signingIn) skipped = true;
-  else if (!typedText()) route();
+  else if (!refreshJournal() && !typedText()) route();
 }
 
 let asked = false;
@@ -142,7 +143,7 @@ function askPersistentStorage() {
 const routes = [
   [/^#?\/?$/, () => drawView()],
   [/^#\/p\/(\d{1,2})(?:\?([^#]*))?$/, (m) => { const q = passageQuery(m[2]); return passageView(Number(m[1]), q.d, q.item); }],
-  [/^#\/journal$/, () => journalView()],
+  [/^#\/journal$/, (m, { back }) => journalView({ restore: back })], // Back brings back the search and filters
   [/^#\/browse$/, () => browseView()],
   [/^#\/about(?:\?s=([\w-]+))?$/, (m) => aboutView(m[1])],
   [/^#\/how$/, () => howView()],
@@ -193,7 +194,7 @@ async function route(e) {
   try {
     for (const [re, fn] of routes) {
       const m = hash.match(re);
-      if (m) { node = await fn(m); break; }
+      if (m) { node = await fn(m, { back: !!back }); break; }
     }
     if (!node) node = h('p', {}, 'Nothing here. ', h('a', { href: '#/', text: 'Return to the draw.' }));
   } catch (err) {

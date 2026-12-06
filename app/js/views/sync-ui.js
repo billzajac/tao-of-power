@@ -217,7 +217,7 @@ export function onSyncNews(root, render, { onlyWhenChanged = false } = {}) {
   const handler = (e) => {
     if (!root.isConnected) { removeEventListener('tao:sync', handler); return; }
     if (onlyWhenChanged && !e.detail?.changed && !e.detail?.signedOut) return;
-    if (root.querySelector('textarea, input, .confirm')) return;
+    if (root.querySelector('textarea, input:not([data-jb]), .confirm')) return; // the journal browser's search box is not writing
     render();
   };
   addEventListener('tao:sync', handler);
