@@ -38,12 +38,14 @@ export async function journalView() {
         h('button', { class: 'btn', type: 'button', text: 'Import', onclick: () => doImport(rerender) }),
       ] }),
       restoreBox(rerender),
-      tabs.length ? h('details', { class: 'legge tab-list', open: true }, h('summary', { text: `Margin tabs (${tabs.length})` }),
-        entryList(tabs, { showPassage: true, idx, onChange: rerender })) : null,
+      // The entries come first, newest at the top: an entry just written is in view. The margin tabs, in
+      // passage order, follow them.
       entries.length ? entryList(entries, { showPassage: true, idx, onChange: rerender })
         : tabs.length ? null : h('div', { class: 'empty' },
           h('p', { class: 'muted', text: 'No entries yet. Draw a passage and write what arises.' }),
           h('a', { class: 'btn red', href: '#/', text: 'Draw a passage' })),
+      tabs.length ? h('details', { class: 'legge tab-list', open: true }, h('summary', { text: `Margin tabs (${tabs.length})` }),
+        entryList(tabs, { showPassage: true, idx, onChange: rerender })) : null,
       draws(j, idx, rerender));
   };
   render();
