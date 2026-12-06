@@ -117,3 +117,35 @@
 ### Task 7: Final review
 
 - [ ] Whole-branch code review (code-reviewer + panel + ui-ux-expert) per app branch; fix findings; save a memory on the journal browser's canonical home and copy pattern.
+
+---
+
+## Revisions after the plan panel (2026-12-06; these override the tasks above)
+
+1. **Adapters are pure modules.** Tao `app/js/journal-items.js` (`toItems(journal, idx)`), Book of Changes
+   `app/js/text/journal-items.js` (`toItems(journal, text)`), Tarot `public/journal-items.js` (UMD like
+   `history.js`, `TTJournalItems.toItems(draws, cards, spreadNames)`). Views import them; tests import them.
+   The sync-guard change in Tao is checked in Playwright (no node test imports `views/*`).
+2. **Back flag.** Tao `route()` dispatches `fn(m, { back: !!back })`; Book of Changes `core/router.js` does
+   the same (core test); Tarot sets a flag in its `popstate` handler that `route()` passes to the journal view.
+   `restore` = Back only.
+3. **Tao other-tab rebuild.** `journalView` registers its `render` as the open journal's refresher;
+   `rebuildJournal()` calls it when the Journal page is shown (else nothing), never `route()` there.
+4. **Seen ids.** The remembered view holds `seen` (the ids of the last update). A fresh view's first
+   `update()` sets the baseline silently; a restored view uses the saved `seen`, so an entry saved on a
+   passage page shows as new after Back.
+5. **Busy rows by id.** A busy row is found by id and reused when its `rev` changes (one row only). Tarot's
+   `rev` = `edited || at` plus a short hash of question, notes, and thoughts.
+6. **Model consent.** `cached()` = `caches.match('model/potion-r29k-256-q4.bin')` in Tao and Book of
+   Changes (one shared loader per app). Tarot has no service worker: `cached()` reads a local flag
+   `tt-meaning-ok` set after the reader's yes; `_headers` gives `/model/*` `max-age=604800, must-revalidate`.
+7. **Book of Changes** branches run `npm run precache` (CI diffs `sw.js`); `index.html` links the CSS;
+   `--jb-top` is set below the sticky header in each app. The browser never sets `aria-busy`.
+8. **Tarot order:** Task 6 lands before Task 5. `openSharedReading` compares `at` in its table-reuse path and
+   uses `TTHistory.find(store, id, at)` (bare links keep `latestEntry`; a missing occurrence falls back to
+   it). Removing the old search/paging also removes their listeners and observer; the import fallback
+   renders all rows itself.
+9. **Tao layout:** `render()` fills one chrome node above `jb.el` and one below (draw history); the old
+   margin-tabs list and entry list go. `entryList`/`entryItem` stay (`passage.js`, `margin.js` use them).
+10. **Review before merge:** the core and Tao branches get one code review together before either merges;
+    Book of Changes and Tarot integrations get one together before they merge and deploy.
