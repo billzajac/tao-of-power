@@ -35,6 +35,7 @@ export async function journalView({ restore = false } = {}) {
   const below = h('div', {});
   // The browser is made once per view and sits between the two parts render() fills, so its search box keeps
   // focus and its rows (an open edit, a confirm box) live on through every render.
+  const sent = new Set();
   const jb = journalBrowser({
     app: 'journal',
     noun: { one: 'entry', many: 'entries' },
@@ -49,7 +50,8 @@ export async function journalView({ restore = false } = {}) {
     empty: () => h('div', { class: 'empty' },
       h('p', { class: 'muted', text: 'No entries yet. Draw a passage and write what arises.' }),
       h('a', { class: 'btn red', href: '#/', text: 'Draw a passage' })),
-    onEvent: (name, detail) => track(name === 'search' ? 'journal-search' : 'journal-filter', detail),
+    // Each event and detail once per visit: a reader who taps through filters stays under the events limit.
+    onEvent: (name, detail) => { const k = `${name}:${detail}`; if (!sent.has(k)) { sent.add(k); track(name === 'search' ? 'journal-search' : 'journal-filter', detail); } },
     restore,
   });
   const render = () => {

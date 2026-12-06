@@ -79,9 +79,7 @@ test('build-stamp.js: byte-identical to book-of-changes app/js/core/build-stamp.
 
 for (const [own, core] of [['app/js/journal-browser.js', 'app/js/core/journal-browser.js'], ['app/css/journal-browser.css', 'app/css/journal-browser.css']]) {
   test(`${own}: byte-identical to book-of-changes ${core}`, (t) => {
-    // The main checkout when it has the file, else the journal-browser branch's worktree (until it merges).
-    const source = [`../../book-of-changes/${core}`, `../../book-of-changes-jb/${core}`]
-      .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+    const source = [`../../book-of-changes/${core}`].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
     if (!source) return t.skip(`book-of-changes ${core} is not here`);
     assert.ok(readFileSync(new URL(`../${own}`, import.meta.url)).equals(readFileSync(source)), `${own} differs from ${source.pathname}`);
   });

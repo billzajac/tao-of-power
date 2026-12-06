@@ -105,7 +105,8 @@
   transition: transform .1s, background .15s;
 }
 .jb-unit-groups { display: grid; gap: .7rem; }
-.jb-unit-groups .jb-unit { aspect-ratio: auto; padding: 0 .7rem; border-radius: 999px; }
+.jb-unit-groups .jb-unit { aspect-ratio: auto; min-height: var(--_tap); padding: 0 .8rem; border-radius: 999px; }
+.jb-all { justify-self: start; }
 /* Tints stay light enough that the number in ink keeps its contrast in both themes; the busiest also get a border. */
 .jb-unit[data-heat="1"] { background: color-mix(in srgb, var(--_accent) 10%, var(--_bg)); }
 .jb-unit[data-heat="2"] { background: color-mix(in srgb, var(--_accent) 18%, var(--_bg)); }

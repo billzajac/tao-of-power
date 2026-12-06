@@ -9,7 +9,8 @@
 
 /** Lower case, accents removed: the folding of the query and of every searchable text. */
 // ς → σ: whole-text and per-character lower-casing then agree (the highlight folds one character at a time).
-export const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC').replace(/ς/gu, 'σ');
+// Curly apostrophes fold to the straight one: "it's" finds "It’s".
+export const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC').replace(/ς/gu, 'σ').replace(/[\u2018\u2019\u02BC]/gu, "'");
 
 /** The query's terms: folded, split on spaces, each once. */
 export function terms(q) {
@@ -197,7 +198,9 @@ const PRESETS = [['any', 'Any time'], ['7d', 'Past 7 days'], ['30d', 'Past 30 da
  * @param {object} o
  * @param {string} o.app  key of the remembered view
  * @param {{one:string, many:string}} o.noun  "entry"/"entries"
- * @param {object} [o.units]  { one, many, layout: 'grid'|'groups', sortable, list: [{ id, short, label, group }] }
+ * @param {object} [o.units]  { one, many, layout: 'grid'|'groups', sortable, list: [{ id, short, label, group }],
+ *   render?: (u) => Node }  render: the button's content (a figure, say) in place of `short`. In 'groups', only units
+ *   with entries show, with a button to show them all.
  * @param {{id:string,label:string}[]} [o.kinds]
  * @param {object} [o.meaning]  { load: () => Promise<{ embed(text), knows(q) }>, cached: () => Promise<boolean>, size }
  * @param {(li:Element)=>boolean} [o.busy]  the row holds typed text or a confirm box: it is never rebuilt or removed
@@ -277,10 +280,14 @@ export function journalBrowser(o) {
     }));
   const unitBtns = new Map();
   let unitWrap = null;
+  // 'groups' (a long list of named units): only the units with entries show, until the reader asks for all.
+  let allUnits = false;
+  const allUnitsBtn = ctl('button', { type: 'button', class: 'jb-link jb-all', onclick: () => { allUnits = !allUnits; drawControls(new Date(), lastCount.shown); } });
   if (units) {
     const mk = (u) => {
-      const b = ctl('button', { type: 'button', class: 'jb-unit', text: u.short, 'data-heat': '0', tabindex: '-1',
-        onclick: () => { st.units.has(u.id) ? st.units.delete(u.id) : st.units.add(u.id); pages = 1; onEvent('filter', 'unit'); changed(); } });
+      const b = ctl('button', { type: 'button', class: 'jb-unit', 'data-heat': '0', tabindex: '-1',
+        onclick: () => { st.units.has(u.id) ? st.units.delete(u.id) : st.units.add(u.id); pages = 1; onEvent('filter', 'unit'); changed(); } },
+        units.render ? units.render(u) : u.short);
       unitBtns.set(u.id, b);
       return b;
     };
@@ -291,7 +298,8 @@ export function journalBrowser(o) {
         groups.at(-1).list.push(u);
       }
       unitWrap = el('div', { class: 'jb-unit-groups', role: 'group', 'aria-label': `Pick ${units.many}` },
-        groups.map((g) => el('div', { class: 'jb-unit-group' }, g.name ? el('p', { class: 'jb-sub', text: g.name }) : null, el('div', { class: 'jb-chipset' }, g.list.map(mk)))));
+        groups.map((g) => el('div', { class: 'jb-unit-group' }, g.name ? el('p', { class: 'jb-sub', text: g.name }) : null, el('div', { class: 'jb-chipset' }, g.list.map(mk)))),
+        allUnitsBtn);
     } else {
       unitWrap = el('div', { class: 'jb-grid', role: 'group', 'aria-label': `Pick ${units.many}` }, units.list.map(mk));
     }
@@ -422,7 +430,8 @@ export function journalBrowser(o) {
     const byId = new Map(items.map((x) => [x.id, x]));
     return [...root.querySelectorAll('li[data-jb-id]')].some((li) => {
       const x = byId.get(li.dataset.jbId);
-      return (x ? li.dataset.jbRev !== revOf(x) : li.classList.contains('jb-kept')) && !busy(li);
+      // An older revision, an item gone, or a row kept only while it was busy: draw again once it is not busy.
+      return (!x || li.dataset.jbRev !== revOf(x) || li.classList.contains('jb-kept')) && !busy(li);
     });
   }
   /** The rows on the page (results and the meaning group) that hold typed text or a confirm box. */
@@ -548,7 +557,14 @@ export function journalBrowser(o) {
         b.dataset.heat = String(c ? Math.min(4, Math.max(1, Math.ceil((4 * c) / max))) : 0);
         b.setAttribute('aria-label', `${u.label}: ${c ? plural(c) : `no ${noun.many}`}`);
         b.title = `${u.label} · ${c ? plural(c) : `no ${noun.many}`}`;
+        b.hidden = units.layout === 'groups' && !allUnits && b.disabled;
         if (!first && !b.disabled && (on || !st.units.size)) first = b;
+      }
+      if (units.layout === 'groups') {
+        for (const g of unitWrap.querySelectorAll('.jb-unit-group')) g.hidden = [...g.querySelectorAll('.jb-unit')].every((b) => b.hidden);
+        const none = [...unitBtns.values()].filter((b) => b.disabled).length;
+        allUnitsBtn.textContent = allUnits ? `Show only ${units.many} with ${noun.many}` : `Show all ${unitBtns.size} ${units.many}`;
+        allUnitsBtn.hidden = !none;
       }
       const focused = [...unitBtns.values()].find((b) => b === document.activeElement && !b.disabled) || [...unitBtns.values()].find((b) => b.tabIndex === 0 && !b.disabled);
       for (const b of unitBtns.values()) b.tabIndex = -1;
@@ -663,7 +679,7 @@ export function journalBrowser(o) {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols, Home: 1, End: -1 }[e.key];
     let j = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : i + step;
     const dir = Math.sign(step) || 1;
-    while (j >= 0 && j < list.length && list[j].disabled) j += dir;
+    while (j >= 0 && j < list.length && (list[j].disabled || list[j].hidden)) j += dir;
     if (j < 0 || j >= list.length) return;
     const next = list[j];
     for (const b of list) b.tabIndex = -1;
