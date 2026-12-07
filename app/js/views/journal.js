@@ -9,7 +9,7 @@ import {
 import { getIndex } from '../data.js';
 import { track } from '../track.js';
 import { jumpTo } from '../margin.js';
-import { journalBrowser } from '../journal-browser.js';
+import { journalBrowser, journalVisit } from '../journal-browser.js';
 import { toItems, passageUnits, KINDS } from '../journal-items.js';
 import { loadSearchModel, modelCached } from '../search-load.js';
 import { embed, knowsAWord } from '../search-core.js';
@@ -29,6 +29,7 @@ export function refreshJournal() {
 }
 
 export async function journalView({ restore = false } = {}) {
+  const visit = journalVisit(); // before the await: the reader may leave meanwhile
   const idx = await getIndex();
   const root = h('section', {});
   const top = h('div', {});
@@ -53,6 +54,7 @@ export async function journalView({ restore = false } = {}) {
     // Each event and detail once per visit: a reader who taps through filters stays under the events limit.
     onEvent: (name, detail) => { const k = `${name}:${detail}`; if (!sent.has(k)) { sent.add(k); track(name === 'search' ? 'journal-search' : 'journal-filter', detail); } },
     restore,
+    visit,
   });
   const render = () => {
     const j = state.journal;

@@ -150,7 +150,25 @@ export function hiddenNew(prevIds, items, shownIds) {
 
 const PAGE = 30;
 const KEEP_MS = 30 * 60 * 1000; // a saved view older than this starts fresh
-const memory = new Map(); // app → { st, panel, pages, at, key, seen, meaningOk }: the view a Back returns to (never storage: the query is typed text)
+
+/** This journal visit's id, from the history entry (Back returns to the entry, so to the id). A new visit gets a new
+ * id, added to the entry's state beside the fields other code keeps there; the URL does not change. Null: none.
+ * Call it when the journal route starts, before any await, and pass it as `visit`: after an await the reader may
+ * be on another page, and the id would go on that page's entry. */
+export function journalVisit() {
+  const h = globalThis.history;
+  if (!h) return { had: null, id: null };
+  try {
+    const s = h.state;
+    if (s && typeof s.jbVisit === 'string') return { had: s.jbVisit, id: s.jbVisit };
+    const id = Math.random().toString(36).slice(2, 10);
+    h.replaceState({ ...(s && typeof s === 'object' ? s : {}), jbVisit: id }, '');
+    return { had: null, id };
+  } catch { return { had: null, id: null }; }
+}
+const memory = new Map(); // app, and app#visit → { st, panel, pages, at, key, seen, pending, meaningOk }: the view a Back returns to (never storage: the query is typed text)
+const visits = new Map(); // app → visit ids with a saved view, oldest first (at most VISITS)
+const VISITS = 8;
 const owner = new Map(); // app → the newest browser of that app: only it writes the memory (an older one, off the page, may still get a blur or a late result)
 let uid = 0;
 
@@ -208,18 +226,23 @@ const PRESETS = [['any', 'Any time'], ['7d', 'Past 7 days'], ['30d', 'Past 30 da
  * @param {(s:{active:boolean, shown:number, total:number})=>void} [o.onState]
  * @param {(name:string, detail:string)=>void} [o.onEvent]  'search' (words|meaning), 'filter' (unit|date|kind|sort)
  * @param {boolean} [o.restore]  bring back the view this app left (Back to the journal page)
+ * @param {{had:string|null, id:string|null}} [o.visit]  from journalVisit(), read when the route started
  * @returns {{ el: HTMLElement, update(items:object[], o:{ renderItem:(item:object)=>Node, key?:string }): void, reset(): void, state(): object }}
  */
 export function journalBrowser(o) {
   const { app, noun, units = null, kinds = [], meaning = null, busy = () => false, empty = null, onState = () => {}, onEvent = () => {} } = o;
   const id = `jb${++uid}`;
-  const saved = memory.get(app);
+  // Back to a visit brings that visit's view. An entry with no id (another script replaced its state) gets the
+  // app's latest view.
+  const visit = o.visit || journalVisit();
+  const latest = memory.get(app);
+  const saved = visit.had ? memory.get(`${app}#${visit.had}`) : latest;
   const fresh = !(o.restore && saved && Date.now() - saved.at < KEEP_MS);
   let st = fresh ? emptyState() : copyState(saved.st);
   let panelOpen = fresh ? false : saved.panel;
   let pages = fresh ? 1 : saved.pages;
   let key = fresh ? undefined : saved.key; // undefined: no update yet
-  let meaningOk = !!saved?.meaningOk; // the reader said yes to the download once (this visit)
+  let meaningOk = !!(saved?.meaningOk || latest?.meaningOk); // the reader said yes to the download once (this visit)
   let items = [];
   // The ids of the last update (null: none yet, so the first update sets the baseline and reports nothing as new).
   // A restored view starts from the ids it saw before: an entry saved on another page then shows as new.
@@ -237,7 +260,16 @@ export function journalBrowser(o) {
 
   const me = {};
   owner.set(app, me);
-  const remember = () => owner.get(app) === me && memory.set(app, { st: copyState(st), panel: panelOpen, pages, at: Date.now(), key, seen: seen ? [...seen] : null, pending: [...pendingNew], meaningOk });
+  const remember = () => {
+    if (owner.get(app) !== me) return;
+    const rec = { st: copyState(st), panel: panelOpen, pages, at: Date.now(), key, seen: seen ? [...seen] : null, pending: [...pendingNew], meaningOk };
+    memory.set(app, rec);
+    if (!visit.id) return;
+    memory.set(`${app}#${visit.id}`, rec);
+    const ids = (visits.get(app) || []).filter((v) => v !== visit.id).concat(visit.id);
+    for (const old of ids.splice(0, Math.max(0, ids.length - VISITS))) memory.delete(`${app}#${old}`);
+    visits.set(app, ids);
+  };
 
   // --- the toolbar
   const input = ctl('input', {

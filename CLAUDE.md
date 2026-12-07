@@ -40,7 +40,8 @@ the old files.
     book-of-changes `core/` (drift test in `tests/core-copy.test.js`): change them there and copy. Items come from
     `js/journal-items.js` (pure, tested). The view makes the browser once and calls `update()` on every render;
     `refreshJournal()` redraws it for another tab's change (app.js), so the search and open edits stay. Back to
-    the Journal page (`route` passes `{ back }`) brings the search and filters back; other opens start fresh.
+    the Journal page (`route` passes `{ back }`) brings that visit's search and filters back (a visit id in
+    `history.state.jbVisit`, read by `journalVisit()` before the view's await); other opens start fresh.
   - `js/draw.js` stick-draw logic (crypto random). `js/brush.js` stroke-by-stroke calligraphy.
   - `js/views/*` one module per page.
   - `data/passages/NN.json` one file per passage (rendering, notes, lenses, plates, questions).
